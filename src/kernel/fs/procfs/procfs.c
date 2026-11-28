@@ -171,7 +171,7 @@ int procfs_close(__unused struct vfile *file)
 	return 0;
 }
 
-int procfs_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t procfs_read(struct vfile *file, struct iovec_iter *iter)
 {
 	int limit = 0;
 	size_t nbytes;
@@ -206,7 +206,7 @@ int procfs_read(struct vfile *file, struct iovec_iter *iter)
 	return nbytes;
 }
 
-int procfs_write(__unused struct vfile *file, __unused struct iovec_iter *iter)
+ssize_t procfs_write(__unused struct vfile *file, __unused struct iovec_iter *iter)
 {
 	return 0;
 }

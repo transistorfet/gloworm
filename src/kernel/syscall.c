@@ -506,7 +506,7 @@ int do_close(int fd)
 	return 0;
 }
 
-size_t do_read(int fd, char __user *buf, size_t nbytes)
+ssize_t do_read(int fd, char __user *buf, size_t nbytes)
 {
 	struct vfile *file;
 	struct iovec_iter iter;
@@ -520,7 +520,7 @@ size_t do_read(int fd, char __user *buf, size_t nbytes)
 }
 
 
-size_t do_write(int fd, const char __user *buf, size_t nbytes)
+ssize_t do_write(int fd, const char __user *buf, size_t nbytes)
 {
 	struct vfile *file;
 	struct iovec_iter iter;

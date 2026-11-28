@@ -49,8 +49,8 @@ int procfs_release(struct vnode *vnode);
 
 int procfs_open(struct vfile *file, int flags);
 int procfs_close(struct vfile *file);
-int procfs_read(struct vfile *file, struct iovec_iter *iter);
-int procfs_write(struct vfile *file, struct iovec_iter *iter);
+ssize_t procfs_read(struct vfile *file, struct iovec_iter *iter);
+ssize_t procfs_write(struct vfile *file, struct iovec_iter *iter);
 int procfs_ioctl(struct vfile *file, unsigned int request, struct iovec_iter *iter, uid_t uid);
 off_t procfs_seek(struct vfile *file, off_t position, int whence);
 int procfs_readdir(struct vfile *file, struct dirent *dir);

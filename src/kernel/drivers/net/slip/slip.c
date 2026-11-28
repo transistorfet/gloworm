@@ -78,7 +78,7 @@ int slip_if_up(struct if_device *ifdev)
 	// TODO you need to notify the serial driver to request the net bottom half run after any input
 	// TODO should you have a mode flag to exclusively open a device, which gives an error if it's already open
 	error = dev_open(SLIP_IFDEV(ifdev)->rdev, O_RDWR | O_NONBLOCK);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 	enable_bh(BH_SLIP);

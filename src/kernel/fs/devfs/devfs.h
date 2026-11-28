@@ -40,8 +40,8 @@ int devfs_release(struct vnode *vnode);
 
 int devfs_open(struct vfile *file, int flags);
 int devfs_close(struct vfile *file);
-int devfs_read(struct vfile *file, struct iovec_iter *iter);
-int devfs_write(struct vfile *file, struct iovec_iter *iter);
+ssize_t devfs_read(struct vfile *file, struct iovec_iter *iter);
+ssize_t devfs_write(struct vfile *file, struct iovec_iter *iter);
 int devfs_ioctl(struct vfile *file, unsigned int request, struct iovec_iter *iter, uid_t uid);
 off_t devfs_seek(struct vfile *file, off_t position, int whence);
 

@@ -27,12 +27,12 @@ static minix_zone_t minix_alloc_zone(struct mount *mp)
 	super = MINIX_SUPER(mp->super);
 	bit = bit_alloc(&mp->bufcache, MINIX_V1_ZONE_BITMAP_START(&super->super_v1), super->super_v1.zmap_blocks);
 	if (!bit) {
-		return NULL;
+		return 0;
 	}
 	bit += super->super_v1.first_zone - 1;
 	buf = get_buf(&mp->bufcache, bit);
 	if (!buf) {
-		return NULL;
+		return 0;
 	}
 
 	memset(buf->block, 0, MINIX_V1_ZONE_SIZE);

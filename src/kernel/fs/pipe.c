@@ -15,8 +15,8 @@
 #define PIPE_BUFFER_MAX		512U
 
 int pipe_close(struct vfile *file);
-int pipe_read(struct vfile *file, struct iovec_iter *iter);
-int pipe_write(struct vfile *file, struct iovec_iter *iter);
+ssize_t pipe_read(struct vfile *file, struct iovec_iter *iter);
+ssize_t pipe_write(struct vfile *file, struct iovec_iter *iter);
 int pipe_release(struct vnode *vnode);
 int pipe_poll(struct vfile *file, int events);
 
@@ -104,7 +104,7 @@ int pipe_close(__unused struct vfile *file)
 	return 0;
 }
 
-int pipe_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t pipe_read(struct vfile *file, struct iovec_iter *iter)
 {
 	size_t nbytes;
 	register struct vnode *vnode = file->vnode;
@@ -140,7 +140,7 @@ int pipe_read(struct vfile *file, struct iovec_iter *iter)
 	return nbytes;
 }
 
-int pipe_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t pipe_write(struct vfile *file, struct iovec_iter *iter)
 {
 	size_t nbytes;
 	register struct vnode *vnode = file->vnode;

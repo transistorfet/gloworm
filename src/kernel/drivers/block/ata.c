@@ -23,8 +23,8 @@
 int ata_init(void);
 int ata_open(devminor_t minor, int access);
 int ata_close(devminor_t minor);
-int ata_read(devminor_t minor, off_t offset, struct iovec_iter *iter);
-int ata_write(devminor_t minor, off_t offset, struct iovec_iter *iter);
+ssize_t ata_read(devminor_t minor, off_t offset, struct iovec_iter *iter);
+ssize_t ata_write(devminor_t minor, off_t offset, struct iovec_iter *iter);
 int ata_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *iter, uid_t uid);
 int ata_poll(devminor_t minor, int events);
 off_t ata_seek(devminor_t minor, off_t position, int whence, off_t offset);
@@ -313,7 +313,7 @@ int ata_close(devminor_t minor)
 	return 0;
 }
 
-int ata_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
+ssize_t ata_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 {
 	size_t size;
 	char buffer[512];
@@ -340,7 +340,7 @@ int ata_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 	return size;
 }
 
-int ata_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
+ssize_t ata_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
 {
 	size_t size;
 	char buffer[512];

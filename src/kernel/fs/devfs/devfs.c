@@ -133,12 +133,12 @@ int devfs_close(struct vfile *file)
 	return dev_close(DEVFS_DATA(file->vnode).device);
 }
 
-int devfs_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t devfs_read(struct vfile *file, struct iovec_iter *iter)
 {
 	return dev_read(DEVFS_DATA(file->vnode).device, 0, iter);
 }
 
-int devfs_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t devfs_write(struct vfile *file, struct iovec_iter *iter)
 {
 	return dev_write(DEVFS_DATA(file->vnode).device, 0, iter);
 }

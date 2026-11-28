@@ -2,6 +2,7 @@
 #ifndef _MM_USERCOPY_H
 #define _MM_USERCOPY_H
 
+#include <stddef.h>
 #include <stdint.h>
 #include <kconfig.h>
 
@@ -13,10 +14,10 @@ static inline void put_user_uint8(void __user *dest, uint8_t value);
 static inline uintptr_t get_user_uintptr(const void __user *src);
 static inline void put_user_uintptr(void __user *dest, uintptr_t value);
 
-static inline int memcpy_from_user(void *dest, const void __user *src, int n);
-static inline int memcpy_to_user(void __user *dest, const void *src, int n);
-static inline int strncpy_from_user(char *dest, const char __user *src, int max);
-static inline int strncpy_to_user(char __user *dest, const char *src, int max);
+static inline size_t memcpy_from_user(void *dest, const void __user *src, size_t n);
+static inline size_t memcpy_to_user(void __user *dest, const void *src, size_t n);
+static inline size_t strncpy_from_user(char *dest, const char __user *src, size_t max);
+static inline size_t strncpy_to_user(char __user *dest, const char *src, size_t max);
 
 
 ///// LOAD ARCH-SPECIFIC USERCOPY

@@ -40,8 +40,8 @@ extern uid_t do_getuid(void);
 extern int do_setuid(uid_t uid);
 
 // Files & Directories
-extern size_t do_read(int fd, char __user *buf, size_t nbytes);
-extern size_t do_write(int fd, const char __user *buf, size_t nbytes);
+extern ssize_t do_read(int fd, char __user *buf, size_t nbytes);
+extern ssize_t do_write(int fd, const char __user *buf, size_t nbytes);
 extern int do_creat(const char __user *path, mode_t mode);
 extern int do_open(const char __user *path, int oflags, mode_t mode);
 extern int do_close(int fd);

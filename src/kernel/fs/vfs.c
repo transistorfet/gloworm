@@ -732,7 +732,7 @@ int vfs_close(struct vfile *file)
 	return error;
 }
 
-int vfs_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t vfs_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if ((file->flags & O_ACCMODE) == O_WRONLY) {
 		return EACCES;
@@ -740,7 +740,7 @@ int vfs_read(struct vfile *file, struct iovec_iter *iter)
 	return file->ops->read(file, iter);
 }
 
-int vfs_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t vfs_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if ((file->vnode->mp->bits & VFS_MBF_READ_ONLY) && (S_ISREG(file->vnode->mode) || S_ISDIR(file->vnode->mode))) {
 		return EROFS;

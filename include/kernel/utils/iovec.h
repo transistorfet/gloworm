@@ -62,13 +62,13 @@ struct iovec_iter {
 };
 
 
-int memcpy_into_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, const void *src, size_t nbytes);
-int memcpy_out_of_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, void *dest, size_t nbytes);
-int strncpy_into_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, const char *src, size_t max);
-int strncpy_out_of_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, char *dest, size_t max);
+ssize_t memcpy_into_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, const void *src, size_t nbytes);
+ssize_t memcpy_out_of_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, void *dest, size_t nbytes);
+ssize_t strncpy_into_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, const char *src, size_t max);
+ssize_t strncpy_out_of_kvec(struct kvec *kvec, int num_segs, size_t seg_offset, char *dest, size_t max);
 
-int memcpy_into_iter(struct iovec_iter *iter, const void *buf, size_t nbytes);
-int memcpy_out_of_iter(struct iovec_iter *iter, void *buf, size_t nbytes);
+ssize_t memcpy_into_iter(struct iovec_iter *iter, const void *buf, size_t nbytes);
+ssize_t memcpy_out_of_iter(struct iovec_iter *iter, void *buf, size_t nbytes);
 int iovec_iter_advance(struct iovec_iter *iter, size_t advance);
 int iovec_iter_rewind(struct iovec_iter *iter, size_t rewind);
 int iovec_iter_push_back(struct iovec_iter *iter, void *value, size_t size);

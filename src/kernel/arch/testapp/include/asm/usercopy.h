@@ -29,19 +29,19 @@ static inline void put_user_uintptr(void __user *dest, uintptr_t value)
 	*((uintptr_t *) dest) = value;
 }
 
-static inline int memcpy_from_user(void *dest, const void __user *src, int n)
+static inline size_t memcpy_from_user(void *dest, const void __user *src, size_t n)
 {
 	memcpy(dest, src, n);
 	return n;
 }
 
-static inline int memcpy_to_user(void __user *dest, const void *src, int n)
+static inline size_t memcpy_to_user(void __user *dest, const void *src, size_t n)
 {
 	memcpy(dest, src, n);
 	return n;
 }
 
-static inline int strncpy_from_user(char *dest, const char __user *src, int max)
+static inline size_t strncpy_from_user(char *dest, const char __user *src, size_t max)
 {
 	int size;
 
@@ -53,7 +53,7 @@ static inline int strncpy_from_user(char *dest, const char __user *src, int max)
 	return size;
 }
 
-static inline int strncpy_to_user(char __user *dest, const char *src, int max)
+static inline size_t strncpy_to_user(char __user *dest, const char *src, size_t max)
 {
 	int size;
 

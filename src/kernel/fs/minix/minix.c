@@ -319,7 +319,7 @@ int minix_close(__unused struct vfile *file)
 	return 0;
 }
 
-int minix_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t minix_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
 		return EISDIR;
@@ -369,7 +369,7 @@ int minix_read(struct vfile *file, struct iovec_iter *iter)
 	return wbytes;
 }
 
-int minix_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t minix_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
 		return EISDIR;

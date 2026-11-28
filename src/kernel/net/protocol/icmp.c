@@ -54,7 +54,7 @@ static int icmp_encode_packet(struct packet *pack, uint8_t type, uint8_t code, s
 	struct icmp_header *hdr;
 
 	error = ipv4_encode_header(pack, src, dest, length);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 
@@ -66,7 +66,7 @@ static int icmp_encode_packet(struct packet *pack, uint8_t type, uint8_t code, s
 
 	pack->data_offset = pack->length;
 	error = packet_append(pack, data, length);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 	return 0;

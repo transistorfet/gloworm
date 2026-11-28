@@ -25,8 +25,8 @@ struct driver {
 	int (*init)();
 	int (*open)(devminor_t minor, int mode);
 	int (*close)(devminor_t minor);
-	int (*read)(devminor_t minor, off_t offset, struct iovec_iter *iter);
-	int (*write)(devminor_t minor, off_t offset, struct iovec_iter *iter);
+	ssize_t (*read)(devminor_t minor, off_t offset, struct iovec_iter *iter);
+	ssize_t (*write)(devminor_t minor, off_t offset, struct iovec_iter *iter);
 	int (*ioctl)(devminor_t minor, unsigned int request, struct iovec_iter *iter, uid_t uid);
 	int (*poll)(devminor_t minor, int events);
 	off_t (*seek)(devminor_t minor, off_t position, int whence, off_t offset);
@@ -39,8 +39,8 @@ struct driver *get_driver(devmajor_t major);
 
 int dev_open(device_t dev, int access);
 int dev_close(device_t dev);
-int dev_read(device_t dev, off_t offset, struct iovec_iter *iter);
-int dev_write(device_t dev, off_t offset, struct iovec_iter *iter);
+ssize_t dev_read(device_t dev, off_t offset, struct iovec_iter *iter);
+ssize_t dev_write(device_t dev, off_t offset, struct iovec_iter *iter);
 int dev_ioctl(device_t dev, unsigned int request, struct iovec_iter *iter, uid_t uid);
 int dev_poll(device_t dev, int events);
 off_t dev_seek(device_t dev, off_t position, int whence, off_t offset);

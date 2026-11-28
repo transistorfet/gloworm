@@ -59,7 +59,7 @@ int net_socket_create(int domain, int type, int protocol, uid_t uid, struct vfil
 
 	vnode = kmalloc(sizeof(struct sock_vnode));
 	if (!vnode) {
-		return NULL;
+		return ENOMEM;
 	}
 	vfs_init_vnode(&vnode->vn, &sock_vnode_ops, NULL, S_IFSOCK | 0600, 1, uid, 0, 0, 0, 0, 0, 0, 0);
 
@@ -212,7 +212,7 @@ int net_socket_shutdown(struct vfile *file, int how)
 	return sock->ep->ops->shutdown(sock->ep, how);
 }
 
-int net_socket_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t net_socket_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if (!S_ISSOCK(file->vnode->mode)) {
 		return EBADF;
@@ -220,7 +220,7 @@ int net_socket_read(struct vfile *file, struct iovec_iter *iter)
 	return net_socket_recv(file, iter, 0);
 }
 
-int net_socket_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t net_socket_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if (!S_ISSOCK(file->vnode->mode)) {
 		return EBADF;

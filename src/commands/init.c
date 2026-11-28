@@ -13,7 +13,7 @@ int MAIN(init_task)(void)
 	int fd = open("/dev/tty0", O_RDWR, 0);
 	if (fd < 0) {
 		printf("Error opening file tty %d\n", fd);
-		return NULL;
+		return 0;
 	}
 	// Open stdout
 	dup2(fd, 1);

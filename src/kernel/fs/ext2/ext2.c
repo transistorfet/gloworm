@@ -328,7 +328,7 @@ int ext2_close(__unused struct vfile *file)
 	return 0;
 }
 
-int ext2_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t ext2_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
 		return EISDIR;
@@ -381,7 +381,7 @@ int ext2_read(struct vfile *file, struct iovec_iter *iter)
 	return wbytes;
 }
 
-int ext2_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t ext2_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
 		return EISDIR;
@@ -405,6 +405,7 @@ int ext2_write(struct vfile *file, struct iovec_iter *iter)
 
 	do {
 		block = block_lookup(vnode, znum, EXT2_AF_CREATE_BLOCK);
+
 		if (!block) {
 			error = ENOSPC;
 			break;

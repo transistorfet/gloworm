@@ -65,7 +65,7 @@ int dev_close(device_t dev)
 	return drv_table[major]->close(minor);
 }
 
-int dev_read(device_t dev, off_t offset, struct iovec_iter *iter)
+ssize_t dev_read(device_t dev, off_t offset, struct iovec_iter *iter)
 {
 	const devmajor_t major = DEVMAJOR(dev);
 	const devminor_t minor = DEVMINOR(dev);
@@ -76,7 +76,7 @@ int dev_read(device_t dev, off_t offset, struct iovec_iter *iter)
 	return drv_table[major]->read(minor, offset, iter);
 }
 
-int dev_write(device_t dev, off_t offset, struct iovec_iter *iter)
+ssize_t dev_write(device_t dev, off_t offset, struct iovec_iter *iter)
 {
 	const devmajor_t major = DEVMAJOR(dev);
 	const devminor_t minor = DEVMINOR(dev);

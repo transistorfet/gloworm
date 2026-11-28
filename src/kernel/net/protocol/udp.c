@@ -165,7 +165,7 @@ static int udp_encode_packet(struct packet *pack, const struct ipv4_address *src
 
 	length = iovec_iter_remaining(iter);
 	error = ipv4_encode_header(pack, src, dest, sizeof(struct udp_header) + length);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 
@@ -179,9 +179,10 @@ static int udp_encode_packet(struct packet *pack, const struct ipv4_address *src
 	hdr->checksum = htobe16(0);
 
 	pack->data_offset = pack->length;
-	if (packet_append_iovec(pack, iter)) {
+	error = packet_append_iovec(pack, iter);
+	if (error < 0) {
 		packet_free(pack);
-		return NULL;
+		return error;
 	}
 
 	// Update the checksum
@@ -215,7 +216,7 @@ int udp_create_endpoint(struct protocol *proto, struct socket *sock, const struc
 
 	// Get the real IP and port number to send from
 	error = inet_resolve_address(sockaddr, len, (const struct sockaddr *) &ifdev->address, &src);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 
@@ -279,7 +280,7 @@ int udp_endpoint_connect(struct endpoint *ep, const struct sockaddr *sockaddr, s
 
 	UDP_ENDPOINT(ep)->dest.addr = addr->sin_addr.s_addr;
 	UDP_ENDPOINT(ep)->dest.port = addr->sin_port;
-	return NULL;
+	return 0;
 }
 
 int udp_endpoint_send_to(struct endpoint *ep, struct iovec_iter *iter, const struct sockaddr *sockaddr, socklen_t len)

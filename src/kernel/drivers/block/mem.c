@@ -26,8 +26,8 @@ extern const void __kernel_end;
 int mem_init(void);
 int mem_open(devminor_t minor, int access);
 int mem_close(devminor_t minor);
-int mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter);
-int mem_write(devminor_t minor, off_t offset, struct iovec_iter *iter);
+ssize_t mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter);
+ssize_t mem_write(devminor_t minor, off_t offset, struct iovec_iter *iter);
 int mem_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *iter, uid_t uid);
 int mem_poll(devminor_t minor, int events);
 off_t mem_seek(devminor_t minor, off_t position, int whence, off_t offset);
@@ -106,7 +106,7 @@ int mem_close(devminor_t minor)
 	return 0;
 }
 
-int mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
+ssize_t mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 {
 	if (minor >= num_devices) {
 		return ENXIO;
@@ -124,7 +124,7 @@ int mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 	return size;
 }
 
-int mem_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
+ssize_t mem_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
 {
 	if (minor >= num_devices) {
 		return ENXIO;

@@ -28,7 +28,7 @@ int device_ops_close(struct vfile *file)
 	return dev_close(file->vnode->rdev);
 }
 
-int device_ops_read(struct vfile *file, struct iovec_iter *iter)
+ssize_t device_ops_read(struct vfile *file, struct iovec_iter *iter)
 {
 	int nbytes;
 
@@ -40,7 +40,7 @@ int device_ops_read(struct vfile *file, struct iovec_iter *iter)
 	return nbytes;
 }
 
-int device_ops_write(struct vfile *file, struct iovec_iter *iter)
+ssize_t device_ops_write(struct vfile *file, struct iovec_iter *iter)
 {
 	int nbytes;
 

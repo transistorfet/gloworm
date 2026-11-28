@@ -28,8 +28,8 @@
 int tty_68681_init(void);
 int tty_68681_open(devminor_t minor, int access);
 int tty_68681_close(devminor_t minor);
-int tty_68681_read(devminor_t minor, off_t offset, struct iovec_iter *iter);
-int tty_68681_write(devminor_t minor, off_t offset, struct iovec_iter *iter);
+ssize_t tty_68681_read(devminor_t minor, off_t offset, struct iovec_iter *iter);
+ssize_t tty_68681_write(devminor_t minor, off_t offset, struct iovec_iter *iter);
 int tty_68681_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *iter, uid_t uid);
 int tty_68681_poll(devminor_t minor, int events);
 off_t tty_68681_seek(devminor_t minor, off_t position, int whence, off_t offset);
@@ -665,7 +665,7 @@ int tty_68681_close(devminor_t minor)
 	return 0;
 }
 
-int tty_68681_read(devminor_t minor, __unused off_t offset, struct iovec_iter *iter)
+ssize_t tty_68681_read(devminor_t minor, __unused off_t offset, struct iovec_iter *iter)
 {
 	size_t size = iovec_iter_remaining(iter);
 	size_t remain = size;
@@ -692,7 +692,7 @@ int tty_68681_read(devminor_t minor, __unused off_t offset, struct iovec_iter *i
 	return size;
 }
 
-int tty_68681_write(devminor_t minor, __unused off_t offset, struct iovec_iter *iter)
+ssize_t tty_68681_write(devminor_t minor, __unused off_t offset, struct iovec_iter *iter)
 {
 	size_t size = iovec_iter_remaining(iter);
 	size_t remain = size;

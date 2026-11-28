@@ -56,7 +56,6 @@ int ipv4_init(void)
 
 int ipv4_decode_header(__unused struct protocol *proto, struct packet *pack, int offset)
 {
-	int error;
 	uint16_t checksum;
 	struct protocol *next;
 	struct ipv4_header *hdr;
@@ -97,11 +96,7 @@ int ipv4_decode_header(__unused struct protocol *proto, struct packet *pack, int
 	pack->proto = next;
 
 	pack->transport_offset = offset + (((int) hdr->ihl) << 2);
-	error = next->ops->decode_header(next, pack, pack->transport_offset);
-	if (error) {
-		return error;
-	}
-	return 0;
+	return next->ops->decode_header(next, pack, pack->transport_offset);
 }
 
 int ipv4_forward_packet(struct protocol *proto, struct packet *pack)

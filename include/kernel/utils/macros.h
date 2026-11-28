@@ -4,9 +4,9 @@
 
 #include <sys/param.h>
 
-#define align_up(value, size)		(((value) + ((size) - 1)) & ~((size) - 1))
-#define align_down(value, size)		((value) & ~((size) - 1))
-#define align_remainder(value, size)	((value) & ((size) - 1))
+#define align_up(value, size)		(((value) + ((typeof(value)) (size) - 1)) & ~((typeof(value)) (size) - 1))
+#define align_down(value, size)		((value) & ~((typeof(value)) (size) - 1))
+#define align_remainder(value, size)	((value) & ((typeof(value)) (size) - 1))
 
 #define container_of(ttype, item, member)	\
 	((ttype *) (((char *) (item)) - offsetof(ttype, member)))

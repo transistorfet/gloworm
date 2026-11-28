@@ -184,7 +184,7 @@ int tcp_create_endpoint(struct protocol *proto, struct socket *sock, const struc
 
 	// Get the real IP and port number to send from
 	error = inet_resolve_address(sockaddr, len, (const struct sockaddr *) &ifdev->address, &src);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 
@@ -266,7 +266,7 @@ int tcp_endpoint_accept(struct endpoint *ep, struct sockaddr *sockaddr, socklen_
 
 	error = tcp_create_client_endpoint(tep, pack, result);
 	packet_free(pack);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 
@@ -511,7 +511,7 @@ static int tcp_setup_packet(struct packet *pack, const struct ipv4_address *src,
 	struct tcp_header *hdr;
 
 	error = ipv4_encode_header(pack, src, dest, sizeof(struct tcp_header) + length);
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 
