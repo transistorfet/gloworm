@@ -9,6 +9,8 @@
 
 typedef int bitnum_t;
 
+extern struct mount_ops minix_mount_ops;
+
 static inline uint8_t bit_mask(char bits)
 {
 	uint8_t byte = 0x00;
@@ -74,6 +76,7 @@ static inline bitnum_t bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_
 	char bit;
 	int zone = 0;
 	uint8_t *block;
+	bitnum_t result;
 	struct buf *buf;
 
 	for (; zone < bitmap_size; zone++) {
@@ -87,9 +90,17 @@ static inline bitnum_t bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_
 			//printk("Bitsearch %d: %x\n", i, block[i]);
 			if ((uint8_t) ~block[i]) {
 				for (bit = 0; bit < 8 && ((0x01 << bit) & block[i]); bit++) {}
+				result = bit + (i * 8) + (zone * MINIX_V1_ZONE_SIZE * 8);
+				#if defined(CONFIG_DEBUG)
+				if (result == 0) {
+					log_debug("%s: possible corruption or bug, tried to allocate block 0\n", minix_mount_ops.fstype);
+					unref_buf(buf, 0);
+					return 0;
+				}
+				#endif
 				block[i] |= (0x01 << bit);
 				unref_buf(buf, BF_DIRTY);
-				return bit + (i * 8) + (zone * MINIX_V1_ZONE_SIZE * 8);
+				return result;
 			}
 		}
 
@@ -101,6 +112,13 @@ static inline bitnum_t bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_
 
 static inline int bit_free(struct bufcache *bufcache, minix_zone_t bitmap_start, bitnum_t bitnum)
 {
+	#if defined(CONFIG_DEBUG)
+	if (bitnum == 0) {
+		log_debug("%s: possible corruption or bug, tried to free block 0\n", minix_mount_ops.fstype);
+		return 0;
+	}
+	#endif
+
 	minix_zone_t zone = (bitnum >> 3) / MINIX_V1_ZONE_SIZE;
 	int i = (bitnum >> 3);
 	char bit = (bitnum & 0x7);

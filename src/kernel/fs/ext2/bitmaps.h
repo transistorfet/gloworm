@@ -10,6 +10,8 @@
 
 typedef int bitnum_t;
 
+extern struct mount_ops ext2_mount_ops;
+
 static bitnum_t bit_alloc(struct bufcache *bufcache, ext2_block_t bitmap_blocknum);
 
 static inline uint8_t bit_mask(char bits)
@@ -58,6 +60,7 @@ static bitnum_t bit_alloc(struct bufcache *bufcache, ext2_block_t bitmap_blocknu
 	char bit;
 	uint8_t *data;
 	struct buf *buf;
+	bitnum_t result;
 	const int block_size = bufcache->block_size;
 
 	buf = get_buf(bufcache, bitmap_blocknum);
@@ -69,9 +72,17 @@ static bitnum_t bit_alloc(struct bufcache *bufcache, ext2_block_t bitmap_blocknu
 	for (int i = 0; i < block_size; i++) {
 		if ((uint8_t) ~data[i]) {
 			for (bit = 0; bit < 8 && ((0x01 << bit) & data[i]); bit++) {}
+			result = bit + (i * 8);
+			#if defined(CONFIG_DEBUG)
+			if (result == 0) {
+				log_debug("%s: possible corruption or bug, tried to allocate block 0\n", ext2_mount_ops.fstype);
+				unref_buf(buf, 0);
+				return 0;
+			}
+			#endif
 			data[i] |= (0x01 << bit);
 			unref_buf(buf, BF_DIRTY);
-			return bit + (i * 8);
+			return result;
 		}
 	}
 	unref_buf(buf, 0);
@@ -80,7 +91,14 @@ static bitnum_t bit_alloc(struct bufcache *bufcache, ext2_block_t bitmap_blocknu
 
 static inline int bit_free(struct bufcache *bufcache, ext2_block_t bitmap_blocknum, bitnum_t bitnum)
 {
-	int byte = (bitnum >> 3);
+	#if defined(CONFIG_DEBUG)
+	if (bitnum == 0) {
+		log_debug("%s: possible corruption or bug, tried to free block 0\n", ext2_mount_ops.fstype);
+		return 0;
+	}
+	#endif
+
+	bitnum_t byte = (bitnum >> 3);
 	char bit = (bitnum & 0x7);
 	struct buf *buf = get_buf(bufcache, bitmap_blocknum);
 	if (!buf) {
