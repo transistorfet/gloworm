@@ -29,8 +29,9 @@ void dir_set_filetype(struct ext2_dirent *dir, short mode)
 	}
 }
 
-static struct vnode *dir_setup(struct vnode *vnode, struct vnode *parent)
+static int dir_setup(struct vnode *vnode, struct vnode *parent)
 {
+	int error;
 	char *data;
 	ext2_block_t block;
 	struct buf *buf;
@@ -40,10 +41,13 @@ static struct vnode *dir_setup(struct vnode *vnode, struct vnode *parent)
 		parent = vnode->mp->root_node;
 	}
 
-	block = ext2_alloc_block(vnode->mp);
-	buf = get_buf(&vnode->mp->bufcache, block);
-	if (!buf) {
-		return 0;
+	error = ext2_alloc_block(vnode->mp, &block);
+	if (error < 0) {
+		return error;
+	}
+	error = get_buf(&vnode->mp->bufcache, block, &buf);
+	if (error < 0) {
+		return error;
 	}
 	data = buf->block;
 
@@ -73,10 +77,10 @@ static struct vnode *dir_setup(struct vnode *vnode, struct vnode *parent)
 	vnode->size = vnode->mp->block_size;
 	mark_vnode_dirty(vnode);
 
-	return vnode;
+	return 0;
 }
 
-static short dir_is_empty(struct vnode *vnode)
+static int dir_is_empty(struct vnode *vnode)
 {
 	char *data;
 	ext2_block_t block;
@@ -84,10 +88,11 @@ static short dir_is_empty(struct vnode *vnode)
 	struct ext2_dirent *current_entry;
 	const int block_size = vnode->mp->block_size;
 
-	for (ext2_block_t znum = 0; (block = block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK)) != 0; znum++) {
-		buf = get_buf(&vnode->mp->bufcache, block);
-		if (!buf) {
-			return EIO;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (ext2_block_t znum = 0; block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK, &block) == EXT2_FOUND; znum++) {
+		const int error = get_buf(&vnode->mp->bufcache, block, &buf);
+		if (error < 0) {
+			return error;
 		}
 		data = buf->block;
 		for (int i = 0; i < block_size; i += le16toh(current_entry->entry_len)) {
@@ -104,7 +109,7 @@ static short dir_is_empty(struct vnode *vnode)
 	return 1;
 }
 
-static struct ext2_dirent *dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result)
+static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result_buf, struct ext2_dirent **result_entry)
 {
 	char *data;
 	ext2_block_t block;
@@ -113,25 +118,27 @@ static struct ext2_dirent *dir_find_entry_by_name(struct vnode *dir, const char 
 	const int block_size = dir->mp->block_size;
 	const uint8_t filename_len = (uint8_t) strnlen(filename, 0xFF);
 
-	for (ext2_block_t znum = 0; (block = block_lookup(dir, znum, create)) != 0; znum++) {
-		buf = get_buf(&dir->mp->bufcache, block);
-		if (!buf) {
-			return NULL;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (ext2_block_t znum = 0; block_lookup(dir, znum, create, &block) == EXT2_FOUND; znum++) {
+		const int error = get_buf(&dir->mp->bufcache, block, &buf);
+		if (error < 0) {
+			return error;
 		}
 		data = buf->block;
 		for (int i = 0; i < block_size; i += le16toh(current_entry->entry_len)) {
 			current_entry = (struct ext2_dirent *) &data[i];
 			if (current_entry->inode && filename_len == current_entry->name_len && !memcmp(filename, EXT2_DIRENT_FILENAME(current_entry), current_entry->name_len)) {
-				*result = buf;
-				return current_entry;
+				*result_buf = buf;
+				*result_entry = current_entry;
+				return 0;
 			}
 		}
 		unref_buf(buf, 0);
 	}
-	return NULL;
+	return ENOSPC;
 }
 
-static struct ext2_dirent *dir_find_empty_entry(struct vnode *dir, uint16_t filename_len, struct buf **result)
+static int dir_find_empty_entry(struct vnode *dir, uint16_t filename_len, struct buf **result_buf, struct ext2_dirent **result_entry)
 {
 	char *data;
 	ext2_block_t block;
@@ -140,10 +147,11 @@ static struct ext2_dirent *dir_find_empty_entry(struct vnode *dir, uint16_t file
 	const int block_size = dir->mp->block_size;
 	const uint16_t new_entry_len = (uint16_t) align_up(sizeof(struct ext2_dirent) + filename_len, 4);
 
-	for (ext2_block_t znum = 0; (block = block_lookup(dir, znum, EXT2_AF_CREATE_BLOCK)) != 0; znum++) {
-		buf = get_buf(&dir->mp->bufcache, block);
-		if (!buf) {
-			return NULL;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (ext2_block_t znum = 0; block_lookup(dir, znum, EXT2_AF_CREATE_BLOCK, &block) == EXT2_FOUND; znum++) {
+		const int error = get_buf(&dir->mp->bufcache, block, &buf);
+		if (error < 0) {
+			return error;
 		}
 		data = buf->block;
 		for (int i = 0; i < block_size; i += le16toh(current_entry->entry_len)) {
@@ -159,8 +167,9 @@ static struct ext2_dirent *dir_find_empty_entry(struct vnode *dir, uint16_t file
 			}
 
 			if (current_entry->inode == 0 && current_entry->entry_len >= new_entry_len) {
-				*result = buf;
-				return current_entry;
+				*result_buf = buf;
+				*result_entry = current_entry;
+				return 0;
 			}
 
 			const uint16_t entry_len = le16toh(current_entry->entry_len);
@@ -171,32 +180,33 @@ static struct ext2_dirent *dir_find_empty_entry(struct vnode *dir, uint16_t file
 				current_entry = (struct ext2_dirent *) &data[i + entry_min_len];
 				current_entry->entry_len = htole16(entry_len - entry_min_len);
 
-				*result = buf;
-				return current_entry;
+				*result_buf = buf;
+				*result_entry = current_entry;
+				return 0;
 			}
 		}
 		unref_buf(buf, 0);
 	}
-	return NULL;
+	return ENOSPC;
 }
 
-static struct ext2_dirent *dir_alloc_entry(struct vnode *vnode, const char *filename, struct buf **result)
+static int dir_alloc_entry(struct vnode *vnode, const char *filename, struct buf **result_buf, struct ext2_dirent **result_entry)
 {
+	int error;
 	char *entry_filename;
-	struct ext2_dirent *dir;
 	const uint8_t filename_len = (uint8_t) strnlen(filename, 0xFF);
 
-	dir = dir_find_empty_entry(vnode, filename_len, result);
-	if (!dir) {
-		return NULL;
+	error = dir_find_empty_entry(vnode, filename_len, result_buf, result_entry);
+	if (error < 0) {
+		return error;
 	}
 
-	entry_filename = EXT2_DIRENT_FILENAME(dir);
+	entry_filename = EXT2_DIRENT_FILENAME(*result_entry);
 	memcpy(entry_filename, filename, filename_len);
 	entry_filename[filename_len] = '\0';
-	dir->name_len = filename_len;
+	(*result_entry)->name_len = filename_len;
 
-	return dir;
+	return 0;
 }
 
 static int dir_free_entry(struct vnode *parent, struct vnode *vnode, const char *filename)
@@ -208,10 +218,11 @@ static int dir_free_entry(struct vnode *parent, struct vnode *vnode, const char 
 	const int block_size = parent->mp->block_size;
 	const uint8_t filename_len = (uint8_t) strnlen(filename, 0xFF);
 
-	for (ext2_block_t znum = 0; (block = block_lookup(parent, znum, EXT2_AF_LOOKUP_BLOCK)) != 0; znum++) {
-		buf = get_buf(&parent->mp->bufcache, block);
-		if (!buf) {
-			return ENOENT;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (ext2_block_t znum = 0; block_lookup(parent, znum, EXT2_AF_LOOKUP_BLOCK, &block) == EXT2_FOUND; znum++) {
+		const int error = get_buf(&parent->mp->bufcache, block, &buf);
+		if (error < 0) {
+			return error;
 		}
 		data = buf->block;
 		prev = NULL;

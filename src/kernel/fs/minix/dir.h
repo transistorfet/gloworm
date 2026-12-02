@@ -7,16 +7,20 @@
 #include "zones.h"
 
 
-static struct vnode *dir_setup(struct vnode *vnode, struct vnode *parent)
+static int dir_setup(struct vnode *vnode, struct vnode *parent)
 {
+	int error;
 	minix_zone_t zone;
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	zone = minix_alloc_zone(vnode->mp);
-	buf = get_buf(&vnode->mp->bufcache, zone);
-	if (!buf) {
-		return 0;
+	error = minix_alloc_zone(vnode->mp, &zone);
+	if (error < 0) {
+		return error;
+	}
+	error = get_buf(&vnode->mp->bufcache, zone, &buf);
+	if (error < 0) {
+		return error;
 	}
 
 	entries = (struct minix_v1_dirent *) buf->block;
@@ -34,7 +38,7 @@ static struct vnode *dir_setup(struct vnode *vnode, struct vnode *parent)
 	vnode->size = sizeof(struct minix_v1_dirent) << 1;
 	mark_vnode_dirty(vnode);
 
-	return vnode;
+	return 0;
 }
 
 static short dir_is_empty(struct vnode *vnode)
@@ -43,10 +47,11 @@ static short dir_is_empty(struct vnode *vnode)
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	for (minix_zone_t znum = 0; (zone = zone_lookup(vnode, znum, MFS_LOOKUP_ZONE)) != 0; znum++) {
-		buf = get_buf(&vnode->mp->bufcache, zone);
-		if (!buf) {
-			return EIO;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (minix_zone_t znum = 0; zone_lookup(vnode, znum, MFS_LOOKUP_ZONE, &zone) == MINIX_FOUND; znum++) {
+		const int error = get_buf(&vnode->mp->bufcache, zone, &buf);
+		if (error < 0) {
+			return error;
 		}
 		entries = (struct minix_v1_dirent *) buf->block;
 		for (unsigned int i = 0; i < MINIX_V1_DIRENTS_PER_ZONE; i++) {
@@ -60,16 +65,17 @@ static short dir_is_empty(struct vnode *vnode)
 	return 1;
 }
 
-static struct minix_v1_dirent *dir_find_entry_by_inode(struct vnode *dir, minix_inode_t ino, char create, struct buf **result)
+static int dir_find_entry_by_inode(struct vnode *dir, minix_inode_t ino, char create, struct buf **result_buf, struct minix_v1_dirent **result_entry)
 {
 	minix_zone_t zone;
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	for (minix_zone_t znum = 0; (zone = zone_lookup(dir, znum, create)) != 0; znum++) {
-		buf = get_buf(&dir->mp->bufcache, zone);
-		if (!buf) {
-			return NULL;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (minix_zone_t znum = 0; zone_lookup(dir, znum, create, &zone) == MINIX_FOUND; znum++) {
+		const int error = get_buf(&dir->mp->bufcache, zone, &buf);
+		if (error < 0) {
+			return error;
 		}
 		entries = (struct minix_v1_dirent *) buf->block;
 		for (unsigned int i = 0; i < MINIX_V1_DIRENTS_PER_ZONE; i++) {
@@ -80,52 +86,55 @@ static struct minix_v1_dirent *dir_find_entry_by_inode(struct vnode *dir, minix_
 					dir->size = position;
 					mark_vnode_dirty(dir);
 				}
-				*result = buf;
-				return &entries[i];
+				*result_buf = buf;
+				*result_entry = &entries[i];
+				return 0;
 			}
 		}
 		unref_buf(buf, 0);
 	}
-	return NULL;
+	return ENOENT;
 }
 
-static struct minix_v1_dirent *dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result)
+static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result_buf, struct minix_v1_dirent **result_entry)
 {
 	minix_zone_t zone;
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	for (minix_zone_t znum = 0; (zone = zone_lookup(dir, znum, create)) != 0; znum++) {
-		buf = get_buf(&dir->mp->bufcache, zone);
-		if (!buf) {
-			return NULL;
+	// TODO refactor these loops with zone_lookup, maybe even return the error
+	for (minix_zone_t znum = 0; zone_lookup(dir, znum, create, &zone) == MINIX_FOUND; znum++) {
+		const int error = get_buf(&dir->mp->bufcache, zone, &buf);
+		if (error < 0) {
+			return error;
 		}
 		entries = (struct minix_v1_dirent *) buf->block;
 		for (unsigned int i = 0; i < MINIX_V1_DIRENTS_PER_ZONE; i++) {
 			if (entries[i].inode && !strcmp(filename, entries[i].filename)) {
-				*result = buf;
-				return &entries[i];
+				*result_buf = buf;
+				*result_entry = &entries[i];
+				return 0;
 			}
 		}
 		unref_buf(buf, 0);
 	}
-	return NULL;
+	return ENOENT;
 }
 
 
-static struct minix_v1_dirent *dir_alloc_entry(struct vnode *vnode, const char *filename, struct buf **result)
+static int dir_alloc_entry(struct vnode *vnode, const char *filename, struct buf **result_buf, struct minix_v1_dirent **result_entry)
 {
-	struct minix_v1_dirent *dir;
+	int error;
 
-	dir = dir_find_entry_by_inode(vnode, 0, MFS_CREATE_ZONE, result);
-	if (!dir) {
-		return NULL;
+	error = dir_find_entry_by_inode(vnode, 0, MFS_CREATE_ZONE, result_buf, result_entry);
+	if (error < 0) {
+		return error;
 	}
 
-	strncpy(dir->filename, filename, MINIX_V1_MAX_FILENAME);
-	dir->filename[MINIX_V1_MAX_FILENAME - 1] = '\0';
+	strncpy((*result_entry)->filename, filename, MINIX_V1_MAX_FILENAME);
+	(*result_entry)->filename[MINIX_V1_MAX_FILENAME - 1] = '\0';
 
-	return dir;
+	return 0;
 }
 
 #endif

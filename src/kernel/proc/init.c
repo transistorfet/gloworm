@@ -39,8 +39,8 @@ struct process *create_init_task(void)
 	int error = 0;
 	struct process *proc;
 
-	proc = new_proc(INIT_PID, SU_UID);
-	if (!proc) {
+	error = new_proc(INIT_PID, SU_UID, &proc);
+	if (error < 0) {
 		goto fail;
 	}
 
@@ -133,8 +133,8 @@ struct process *create_idle_thread(void)
 		panic("attempted to create a second primordial process\n");
 	}
 
-	proc = new_proc(0, SU_UID);
-	if (!proc) {
+	error = new_proc(0, SU_UID, &proc);
+	if (error < 0) {
 		goto fail;
 	}
 

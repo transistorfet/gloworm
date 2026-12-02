@@ -17,6 +17,11 @@
 
 #define EXT2_BF_DIRTY		0x0001
 
+typedef enum {
+	EXT2_FOUND = 0,
+	EXT2_NOT_FOUND = 1
+} ext2_found_t;
+
 struct ext2_block_group {
 	ext2_block_t block_bitmap;
 	ext2_block_t inode_bitmap;

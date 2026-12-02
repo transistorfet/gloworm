@@ -48,8 +48,9 @@ static inline struct inode_location get_inode_block_and_offset(struct mount *mp,
 	return result;
 }
 
-static ext2_inode_t alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t rdev)
+static int alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t rdev, ext2_inode_t *result)
 {
+	int error;
 	int group;
 	struct buf *inode_buf;
 	bitnum_t group_inode_num;
@@ -68,9 +69,9 @@ static ext2_inode_t alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t 
 		return ENOSPC;
 	}
 
-	group_inode_num = bit_alloc(&mp->bufcache, super->groups[group].inode_bitmap);
-	if (!group_inode_num) {
-		return ENOSPC;
+	error = bit_alloc(&mp->bufcache, super->groups[group].inode_bitmap, &group_inode_num);
+	if (error < 0) {
+		return error;
 	}
 	super->groups[group].free_inode_count -= 1;
 	super->super.total_unalloc_inodes -= 1;
@@ -81,9 +82,9 @@ static ext2_inode_t alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t 
 
 	const ext2_block_t block_offset = group_inode_num >> super->log_inodes_per_block;
 	const int byte_offset = align_remainder(group_inode_num, 1U << super->log_inodes_per_block) << super->log_inode_size;
-	inode_buf = get_buf(&mp->bufcache, super->groups[group].inode_table + block_offset);
-	if (!inode_buf) {
-		return EIO;
+	error = get_buf(&mp->bufcache, super->groups[group].inode_table + block_offset, &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 
 	inode = (struct ext2_inode *) &((char *) inode_buf->block)[byte_offset];
@@ -101,23 +102,23 @@ static ext2_inode_t alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t 
 	}
 
 	unref_buf(inode_buf, BF_DIRTY);
-
-	return inodenum;
+	*result = inodenum;
+	return 0;
 }
 
-static int free_inode(struct vnode *vnode, ext2_inode_t ino)
+static int free_inode(struct mount *mp, mode_t mode, ext2_inode_t ino)
 {
 	int error;
 
-	const int group = get_inode_group(vnode->mp, ino);
-	struct ext2_super *const super = EXT2_SUPER(vnode->mp->super);
-	error = bit_free(&vnode->mp->bufcache, super->groups[group].inode_bitmap, ino - (super->super.inodes_per_group * group) - 1);
+	const int group = get_inode_group(mp, ino);
+	struct ext2_super *const super = EXT2_SUPER(mp->super);
+	error = bit_free(&mp->bufcache, super->groups[group].inode_bitmap, ino - (super->super.inodes_per_group * group) - 1);
 	if (error < 0) {
 		return error;
 	}
 	super->groups[group].free_inode_count += 1;
 	super->super.total_unalloc_inodes += 1;
-	if (S_ISDIR(vnode->mode)) {
+	if (S_ISDIR(mode)) {
 		super->groups[group].used_dirs_count -= 1;
 	}
 	return 0;
@@ -129,9 +130,9 @@ static int read_inode(struct vnode *vnode, ext2_inode_t ino)
 	struct ext2_inode *inode;
 
 	const struct inode_location result = get_inode_block_and_offset(vnode->mp, ino);
-	inode_buf = get_buf(&vnode->mp->bufcache, result.block);
-	if (!inode_buf) {
-		return EIO;
+	const int error = get_buf(&vnode->mp->bufcache, result.block, &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 
 	inode = (struct ext2_inode *) &((char *) inode_buf->block)[result.offset];
@@ -163,9 +164,9 @@ static int write_inode(struct vnode *vnode, ext2_inode_t ino)
 
 	const struct inode_location result = get_inode_block_and_offset(vnode->mp, ino);
 
-	inode_buf = get_buf(&vnode->mp->bufcache, result.block);
-	if (!inode_buf) {
-		return EIO;
+	const int error = get_buf(&vnode->mp->bufcache, result.block, &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 
 	inode = (struct ext2_inode *) &((char *) inode_buf->block)[result.offset];

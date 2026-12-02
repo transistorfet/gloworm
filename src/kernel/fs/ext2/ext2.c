@@ -78,16 +78,17 @@ int ext2_init(void)
 int ext2_mount(struct mount *mp, __unused struct vnode *parent)
 {
 	int error;
+	struct vnode *root;
 
 	error = load_superblock(mp);
 	if (error < 0) {
 		return error;
 	}
 
-	struct vnode *root = get_vnode(mp, EXT2_ROOT_INO);
-	if (!root) {
+	error = get_vnode(mp, EXT2_ROOT_INO, &root);
+	if (error < 0) {
 		free_superblock((struct ext2_super *) mp->super);
-		return ENOMEM;
+		return error;
 	}
 
 	mp->root_node = root;
@@ -113,6 +114,7 @@ int ext2_sync(struct mount *mp)
 
 int ext2_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t uid, struct vnode **result)
 {
+	int error = 0;
 	struct buf *buf = NULL;
 	struct ext2_dirent *dir;
 	struct vnode *newnode = NULL;
@@ -122,19 +124,20 @@ int ext2_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t ui
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
-	dir = dir_alloc_entry(vnode, filename, &buf);
-	if (!dir) {
-		return ENOSPC;
+	error = dir_alloc_entry(vnode, filename, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	// TODO this needs the uid/gid from vfs
-	newnode = (struct vnode *) alloc_vnode(vnode->mp, mode, uid, 0, 0);
-	if (!newnode) {
+	error = alloc_vnode(vnode->mp, mode, uid, 0, 0, &newnode);
+	if (error < 0) {
 		goto fail;
 	}
 
 	if (S_ISDIR(mode)) {
-		if (!dir_setup(newnode, vnode)) {
+		error = dir_setup(newnode, vnode);
+		if (error < 0) {
 			goto fail;
 		}
 	}
@@ -154,13 +157,13 @@ fail:
 	if (buf) {
 		unref_buf(buf, 0);
 	}
-	return ENOMEM;
+	return error;
 }
 
 int ext2_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t dev, uid_t uid, struct vnode **result)
 {
+	int error;
 	struct buf *buf;
-	struct vnode *newnode;
 	struct ext2_dirent *dir;
 
 	if (strlen(filename) > EXT2_MAX_FILENAME) {
@@ -168,29 +171,29 @@ int ext2_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t 
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
-	dir = dir_alloc_entry(vnode, filename, &buf);
-	if (!dir) {
-		return ENOSPC;
+	error = dir_alloc_entry(vnode, filename, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	// TODO this needs the uid/gid from vfs
-	newnode = (struct vnode *) alloc_vnode(vnode->mp, mode, uid, 0, dev);
-	if (!newnode) {
+	error = alloc_vnode(vnode->mp, mode, uid, 0, dev, result);
+	if (error < 0) {
 		unref_buf(buf, 0);
-		return ENOVNODE;
+		return error;
 	}
 
-	dir->inode = htole32((uint32_t) newnode->ino);
+	dir->inode = htole32((uint32_t) (*result)->ino);
 	dir_set_filetype(dir, mode);
 
 	unref_buf(buf, BF_DIRTY);
 
-	*result = newnode;
 	return 0;
 }
 
 int ext2_lookup(struct vnode *vnode, const char *filename, struct vnode **result)
 {
+	int error;
 	struct buf *buf;
 	struct ext2_dirent *entry;
 
@@ -198,21 +201,22 @@ int ext2_lookup(struct vnode *vnode, const char *filename, struct vnode **result
 		return ENAMETOOLONG;
 	}
 
-	entry = dir_find_entry_by_name(vnode, filename, EXT2_AF_LOOKUP_BLOCK, &buf);
-	if (!entry) {
-		return ENOENT;
+	error = dir_find_entry_by_name(vnode, filename, EXT2_AF_LOOKUP_BLOCK, &buf, &entry);
+	if (error < 0) {
+		return error;
 	}
 
 	if (*result) {
 		vfs_unref_vnode(*result);
 	}
-	*result = (struct vnode *) get_vnode(vnode->mp, le32toh(entry->inode));
+	error = get_vnode(vnode->mp, le32toh(entry->inode), result);
 	unref_buf(buf, 0);
-	return 0;
+	return error;
 }
 
 int ext2_link(struct vnode *oldvnode, struct vnode *newparent, const char *filename)
 {
+	int error;
 	struct buf *buf;
 	struct ext2_dirent *dir;
 
@@ -220,9 +224,9 @@ int ext2_link(struct vnode *oldvnode, struct vnode *newparent, const char *filen
 		return ENAMETOOLONG;
 	}
 
-	dir = dir_alloc_entry(newparent, filename, &buf);
-	if (!dir) {
-		return ENOSPC;
+	error = dir_alloc_entry(newparent, filename, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	oldvnode->nlinks += 1;
@@ -243,7 +247,7 @@ int ext2_unlink(struct vnode *parent, struct vnode *vnode, const char *filename)
 
 	error = dir_free_entry(parent, vnode, filename);
 	if (error < 0) {
-		return ENOENT;
+		return error;
 	}
 
 	vnode->nlinks -= 1;
@@ -258,25 +262,26 @@ int ext2_unlink(struct vnode *parent, struct vnode *vnode, const char *filename)
 
 int ext2_rename(struct vnode *vnode, struct vnode *oldparent, const char *oldname, struct vnode *newparent, const char *newname)
 {
+	int error;
 	struct buf *oldbuf, *newbuf;
 	struct ext2_dirent *olddir, *newdir;
 
-	newdir = dir_find_entry_by_name(newparent, newname, EXT2_AF_LOOKUP_BLOCK, &newbuf);
-	if (newdir) {
+	error = dir_find_entry_by_name(newparent, newname, EXT2_AF_LOOKUP_BLOCK, &newbuf, &newdir);
+	if (error < 0) {
 		// TODO delete existing file instead of error??
 		unref_buf(newbuf, 0);
-		return EEXIST;
+		return error;
 	} else {
-		newdir = dir_alloc_entry(newparent, newname, &newbuf);
-		if (!newdir) {
-			return ENOSPC;
+		error = dir_alloc_entry(newparent, newname, &newbuf, &newdir);
+		if (error < 0) {
+			return error;
 		}
 	}
 
-	olddir = dir_find_entry_by_name(oldparent, oldname, EXT2_AF_LOOKUP_BLOCK, &oldbuf);
-	if (!olddir) {
+	error = dir_find_entry_by_name(oldparent, oldname, EXT2_AF_LOOKUP_BLOCK, &oldbuf, &olddir);
+	if (error < 0) {
 		unref_buf(newbuf, 0);
-		return ENOENT;
+		return error;
 	}
 
 	newdir->inode = (ino_t) htole32((uint32_t) vnode->ino);
@@ -334,6 +339,7 @@ ssize_t ext2_read(struct vfile *file, struct iovec_iter *iter)
 		return EISDIR;
 	}
 
+	int error = 0;
 	size_t nbytes;
 	size_t wbytes = 0;
 	ext2_block_t zpos;
@@ -354,12 +360,12 @@ ssize_t ext2_read(struct vfile *file, struct iovec_iter *iter)
 	zpos = file->position & (block_size - 1);
 
 	do {
-		block = block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK);
-		if (!block) {
+		error = block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK, &block);
+		if (error != EXT2_FOUND) {
 			break;
 		}
-		buf = get_buf(&vnode->mp->bufcache, block);
-		if (!buf) {
+		error = get_buf(&vnode->mp->bufcache, block, &buf);
+		if (error < 0) {
 			break;
 		}
 
@@ -378,6 +384,9 @@ ssize_t ext2_read(struct vfile *file, struct iovec_iter *iter)
 	} while (nbytes > 0);
 
 	file->position += wbytes;
+	if (error < 0) {
+		return error;
+	}
 	return wbytes;
 }
 
@@ -404,15 +413,12 @@ ssize_t ext2_write(struct vfile *file, struct iovec_iter *iter)
 	zpos = file->position & (block_size - 1);
 
 	do {
-		block = block_lookup(vnode, znum, EXT2_AF_CREATE_BLOCK);
-
-		if (!block) {
-			error = ENOSPC;
+		error = block_lookup(vnode, znum, EXT2_AF_CREATE_BLOCK, &block);
+		if (error != EXT2_FOUND) {
 			break;
 		}
-		buf = get_buf(&vnode->mp->bufcache, block);
-		if (!buf) {
-			error = EIO;
+		error = get_buf(&vnode->mp->bufcache, block, &buf);
+		if (error < 0) {
 			break;
 		}
 
@@ -440,7 +446,7 @@ ssize_t ext2_write(struct vfile *file, struct iovec_iter *iter)
 		vfs_update_time(vnode, MTIME);
 	}
 
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 	return wbytes;
@@ -480,6 +486,7 @@ off_t ext2_seek(__unused struct vfile *file, __unused off_t position, __unused i
 int ext2_readdir(struct vfile *file, struct dirent *dir)
 {
 	int max;
+	int error;
 	struct buf *buf;
 	ext2_block_t zpos;
 	ext2_block_t znum;
@@ -497,13 +504,17 @@ int ext2_readdir(struct vfile *file, struct dirent *dir)
 	zpos = file->position & (block_size - 1);
 
 	while (1) {
-		block = block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK);
-		if (!block) {
+		error = block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK, &block);
+		if (error == EXT2_NOT_FOUND) {
+			// reached the end of the directory, so return success but no bytes read
 			return 0;
+		} else if (error < 0) {
+			return error;
 		}
-		buf = get_buf(&vnode->mp->bufcache, block);
-		if (!buf) {
-			return EIO;
+
+		error = get_buf(&vnode->mp->bufcache, block, &buf);
+		if (error < 0) {
+			return error;
 		}
 
 		current_entry = NULL;

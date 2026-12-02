@@ -76,16 +76,17 @@ int minix_init(void)
 int minix_mount(struct mount *mp, __unused struct vnode *parent)
 {
 	int error;
+	struct vnode *root;
 
 	error = load_superblock(mp);
 	if (error < 0) {
 		return error;
 	}
 
-	struct vnode *root = get_vnode(mp, 1);
-	if (!root) {
+	error = get_vnode(mp, 1, &root);
+	if (error < 0) {
 		free_superblock((struct minix_super *) mp->super);
-		return ENOMEM;
+		return error;
 	}
 
 	mp->root_node = root;
@@ -110,6 +111,7 @@ int minix_sync(struct mount *mp)
 
 int minix_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t uid, struct vnode **result)
 {
+	int error;
 	struct buf *buf;
 	struct vnode *newnode;
 	struct minix_v1_dirent *dir;
@@ -119,22 +121,25 @@ int minix_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t u
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
-	dir = dir_alloc_entry(vnode, filename, &buf);
-	if (!dir) {
-		return ENOSPC;
+	error = dir_alloc_entry(vnode, filename, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	// TODO this needs the uid/gid from vfs
-	newnode = (struct vnode *) alloc_vnode(vnode->mp, mode, uid, 0, 0);
-	if (!newnode) {
+	error = alloc_vnode(vnode->mp, mode, uid, 0, 0, &newnode);
+	if (error < 0) {
 		unref_buf(buf, 0);
-		return ENOMEM;
+		return error;
 	}
 
-	if (S_ISDIR(mode) && !dir_setup(newnode, vnode)) {
-		vfs_unref_vnode(newnode);
-		unref_buf(buf, 0);
-		return ENOMEM;
+	if (S_ISDIR(mode)) {
+		error = dir_setup(newnode, vnode);
+		if (error < 0) {
+			vfs_unref_vnode(newnode);
+			unref_buf(buf, 0);
+			return error;
+		}
 	}
 
 	dir->inode = htole16((minix_v1_inode_t) newnode->ino);
@@ -148,6 +153,7 @@ int minix_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t u
 
 int minix_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t dev, uid_t uid, struct vnode **result)
 {
+	int error;
 	struct buf *buf;
 	struct vnode *newnode;
 	struct minix_v1_dirent *dir;
@@ -157,16 +163,16 @@ int minix_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
-	dir = dir_alloc_entry(vnode, filename, &buf);
-	if (!dir) {
-		return ENOSPC;
+	error = dir_alloc_entry(vnode, filename, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	// TODO this needs the uid/gid from vfs
-	newnode = (struct vnode *) alloc_vnode(vnode->mp, mode, uid, 0, dev);
-	if (!newnode) {
+	error = alloc_vnode(vnode->mp, mode, uid, 0, dev, &newnode);
+	if (error < 0) {
 		unref_buf(buf, 0);
-		return ENOVNODE;
+		return error;
 	}
 
 	dir->inode = htole16((minix_v1_inode_t) newnode->ino);
@@ -178,6 +184,7 @@ int minix_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t
 
 int minix_lookup(struct vnode *vnode, const char *filename, struct vnode **result)
 {
+	int error;
 	struct buf *buf;
 	struct minix_v1_dirent *entry;
 
@@ -185,21 +192,22 @@ int minix_lookup(struct vnode *vnode, const char *filename, struct vnode **resul
 		return ENAMETOOLONG;
 	}
 
-	entry = dir_find_entry_by_name(vnode, filename, MFS_LOOKUP_ZONE, &buf);
-	if (!entry) {
-		return ENOENT;
+	error = dir_find_entry_by_name(vnode, filename, MFS_LOOKUP_ZONE, &buf, &entry);
+	if (error < 0) {
+		return error;
 	}
 
 	if (*result) {
 		vfs_unref_vnode(*result);
 	}
-	*result = (struct vnode *) get_vnode(vnode->mp, le16toh(entry->inode));
+	error = get_vnode(vnode->mp, le16toh(entry->inode), result);
 	unref_buf(buf, 0);
-	return 0;
+	return error;
 }
 
 int minix_link(struct vnode *oldvnode, struct vnode *newparent, const char *filename)
 {
+	int error;
 	struct buf *buf;
 	struct minix_v1_dirent *dir;
 
@@ -207,9 +215,9 @@ int minix_link(struct vnode *oldvnode, struct vnode *newparent, const char *file
 		return ENAMETOOLONG;
 	}
 
-	dir = dir_alloc_entry(newparent, filename, &buf);
-	if (!dir) {
-		return ENOSPC;
+	error = dir_alloc_entry(newparent, filename, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	oldvnode->nlinks += 1;
@@ -222,6 +230,7 @@ int minix_link(struct vnode *oldvnode, struct vnode *newparent, const char *file
 
 int minix_unlink(struct vnode *parent, struct vnode *vnode, const char *filename)
 {
+	int error;
 	struct buf *buf;
 	struct minix_v1_dirent *dir;
 
@@ -229,9 +238,9 @@ int minix_unlink(struct vnode *parent, struct vnode *vnode, const char *filename
 		return ENOTEMPTY;
 	}
 
-	dir = dir_find_entry_by_name(parent, filename, MFS_LOOKUP_ZONE, &buf);
-	if (!dir) {
-		return ENOENT;
+	error = dir_find_entry_by_name(parent, filename, MFS_LOOKUP_ZONE, &buf, &dir);
+	if (error < 0) {
+		return error;
 	}
 
 	dir->inode = htole16(0);
@@ -249,25 +258,26 @@ int minix_unlink(struct vnode *parent, struct vnode *vnode, const char *filename
 
 int minix_rename(struct vnode *vnode, struct vnode *oldparent, const char *oldname, struct vnode *newparent, const char *newname)
 {
+	int error;
 	struct buf *oldbuf, *newbuf;
 	struct minix_v1_dirent *olddir, *newdir;
 
-	newdir = dir_find_entry_by_name(newparent, newname, MFS_LOOKUP_ZONE, &newbuf);
-	if (newdir) {
+	error = dir_find_entry_by_name(newparent, newname, MFS_LOOKUP_ZONE, &newbuf, &newdir);
+	if (!error) {
 		// TODO delete existing file instead of error??
 		unref_buf(newbuf, 0);
 		return EEXIST;
 	} else {
-		newdir = dir_alloc_entry(newparent, newname, &newbuf);
-		if (!newdir) {
-			return ENOSPC;
+		error = dir_alloc_entry(newparent, newname, &newbuf, &newdir);
+		if (error < 0) {
+			return error;
 		}
 	}
 
-	olddir = dir_find_entry_by_name(oldparent, oldname, MFS_LOOKUP_ZONE, &oldbuf);
-	if (!olddir) {
+	error = dir_find_entry_by_name(oldparent, oldname, MFS_LOOKUP_ZONE, &oldbuf, &olddir);
+	if (error < 0) {
 		unref_buf(newbuf, 0);
-		return ENOENT;
+		return error;
 	}
 
 	newdir->inode = htole16((minix_v1_inode_t) vnode->ino);
@@ -325,6 +335,7 @@ ssize_t minix_read(struct vfile *file, struct iovec_iter *iter)
 		return EISDIR;
 	}
 
+	int error = 0;
 	struct buf *buf;
 	size_t nbytes;
 	size_t wbytes = 0;
@@ -342,12 +353,12 @@ ssize_t minix_read(struct vfile *file, struct iovec_iter *iter)
 	zpos = file->position & (MINIX_V1_ZONE_SIZE - 1);
 
 	do {
-		zone = zone_lookup(file->vnode, znum, MFS_LOOKUP_ZONE);
-		if (!zone) {
+		error = zone_lookup(file->vnode, znum, MFS_LOOKUP_ZONE, &zone);
+		if (error != MINIX_FOUND) {
 			break;
 		}
-		buf = get_buf(&file->vnode->mp->bufcache, zone);
-		if (!buf) {
+		error = get_buf(&file->vnode->mp->bufcache, zone, &buf);
+		if (error < 0) {
 			break;
 		}
 
@@ -366,6 +377,9 @@ ssize_t minix_read(struct vfile *file, struct iovec_iter *iter)
 	} while (nbytes > 0);
 
 	file->position += wbytes;
+	if (error < 0) {
+		return error;
+	}
 	return wbytes;
 }
 
@@ -389,14 +403,12 @@ ssize_t minix_write(struct vfile *file, struct iovec_iter *iter)
 	zpos = file->position & (MINIX_V1_ZONE_SIZE - 1);
 
 	do {
-		zone = zone_lookup(file->vnode, znum, MFS_CREATE_ZONE);
-		if (!zone) {
-			error = ENOSPC;
+		error = zone_lookup(file->vnode, znum, MFS_CREATE_ZONE, &zone);
+		if (error != MINIX_FOUND) {
 			break;
 		}
-		buf = get_buf(&file->vnode->mp->bufcache, zone);
-		if (!buf) {
-			error = EIO;
+		error = get_buf(&file->vnode->mp->bufcache, zone, &buf);
+		if (error < 0) {
 			break;
 		}
 
@@ -424,7 +436,7 @@ ssize_t minix_write(struct vfile *file, struct iovec_iter *iter)
 		vfs_update_time(file->vnode, MTIME);
 	}
 
-	if (error) {
+	if (error < 0) {
 		return error;
 	}
 	return wbytes;
@@ -462,6 +474,7 @@ off_t minix_seek(struct vfile *file, off_t position, int whence)
 int minix_readdir(struct vfile *file, struct dirent *dir)
 {
 	int max;
+	int error;
 	struct buf *buf;
 	minix_zone_t zpos;
 	minix_zone_t znum;
@@ -476,13 +489,15 @@ int minix_readdir(struct vfile *file, struct dirent *dir)
 	zpos = file->position & (MINIX_V1_DIRENTS_PER_ZONE - 1);
 
 	while (1) {
-		zone = zone_lookup(file->vnode, znum, MFS_LOOKUP_ZONE);
-		if (!zone) {
+		error = zone_lookup(file->vnode, znum, MFS_LOOKUP_ZONE, &zone);
+		if (error == MINIX_NOT_FOUND) {
 			return 0;
+		} else if (error < 0) {
+			return error;
 		}
-		buf = get_buf(&file->vnode->mp->bufcache, zone);
-		if (!buf) {
-			return EIO;
+		error = get_buf(&file->vnode->mp->bufcache, zone, &buf);
+		if (error < 0) {
+			return error;
 		}
 		entries = (struct minix_v1_dirent *) buf->block;
 

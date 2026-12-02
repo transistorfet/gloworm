@@ -18,27 +18,29 @@
 #define MFS_CREATE_ZONE		1
 
 
-static minix_zone_t minix_alloc_zone(struct mount *mp)
+static int minix_alloc_zone(struct mount *mp, minix_zone_t *result)
 {
+	int error;
 	bitnum_t bit;
 	struct buf *buf;
 	struct minix_super *super;
 
 	super = MINIX_SUPER(mp->super);
-	bit = bit_alloc(&mp->bufcache, MINIX_V1_ZONE_BITMAP_START(&super->super_v1), super->super_v1.zmap_blocks);
-	if (!bit) {
-		return 0;
+	error = bit_alloc(&mp->bufcache, MINIX_V1_ZONE_BITMAP_START(&super->super_v1), super->super_v1.zmap_blocks, &bit);
+	if (error < 0) {
+		return error;
 	}
 	bit += super->super_v1.first_zone - 1;
-	buf = get_buf(&mp->bufcache, bit);
-	if (!buf) {
-		return 0;
+
+	error = get_buf(&mp->bufcache, bit, &buf);
+	if (error < 0) {
+		return error;
 	}
 
 	memset(buf->block, 0, MINIX_V1_ZONE_SIZE);
 	unref_buf(buf, BF_DIRTY);
-
-	return bit;
+	*result = bit;
+	return 0;
 }
 
 static void minix_free_zone(struct mount *mp, minix_zone_t zonenum)
@@ -76,9 +78,8 @@ static inline char zone_calculate_tier(minix_zone_t *tiers, minix_zone_t znum)
 	return -1;
 }
 
-static minix_zone_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char create)
+static minix_found_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char create, minix_zone_t *result)
 {
-	minix_zone_t ret;
 	char ntiers;
 	minix_v1_zone_t *zone;
 	minix_zone_t tiers[MINIX_V1_TIERS];
@@ -86,7 +87,8 @@ static minix_zone_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char cre
 
 	ntiers = zone_calculate_tier(tiers, znum);
 	if (ntiers < 0) {
-		return 0;
+		// TODO better error code here
+		return -1;
 	}
 
 	for (short tier = 0; tier < ntiers; tier++) {
@@ -96,9 +98,9 @@ static minix_zone_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char cre
 			if (buf) {
 				unref_buf(buf, 0);
 			}
-			buf = get_buf(&vnode->mp->bufcache, le16toh(*zone));
-			if (!buf) {
-				return 0;
+			const int error = get_buf(&vnode->mp->bufcache, le16toh(*zone), &buf);
+			if (error < 0) {
+				return error;
 			}
 
 			zone = &MINIX_V1_ZONENUM_TABLE(buf->block)[tiers[tier]];
@@ -106,7 +108,11 @@ static minix_zone_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char cre
 
 		if (!*zone) {
 			if (create) {
-				*zone = htole16(minix_alloc_zone(vnode->mp));
+				const int error = minix_alloc_zone(vnode->mp, result);
+				if (error < 0) {
+					return error;
+				}
+				*zone = htole16((minix_v1_zone_t) *result);
 				if (buf) {
 					mark_buf_dirty(buf);
 				}
@@ -114,20 +120,21 @@ static minix_zone_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char cre
 				if (buf) {
 					unref_buf(buf, 0);
 				}
-				return 0;
+				return MINIX_NOT_FOUND;
 			}
 		}
 	}
 
-	ret = (minix_zone_t) le16toh(*zone);
+	*result = (minix_zone_t) le16toh(*zone);
 	if (buf) {
 		unref_buf(buf, 0);
 	}
-	return ret;
+	return MINIX_FOUND;
 }
 
 static void zone_free_all(struct vnode *vnode)
 {
+	struct buf *buf;
 	minix_zone_t zone;
 
 	// NOTE this can only be used with files or empty directories
@@ -138,14 +145,15 @@ static void zone_free_all(struct vnode *vnode)
 	}
 
 	// Traverse all zones and free each
-	for (minix_zone_t znum = 0; (zone = zone_lookup(vnode, znum, MFS_LOOKUP_ZONE)) != 0; znum++) {
+	for (minix_zone_t znum = 0; zone_lookup(vnode, znum, MFS_LOOKUP_ZONE, &zone) == MINIX_FOUND; znum++) {
 		minix_free_zone(vnode->mp, zone);
 	}
 
 	// Go through the tier 2 zonenum tables and free each
 	if (MINIX_DATA(vnode).zones[8]) {
-		struct buf *buf = get_buf(&vnode->mp->bufcache, le16toh(MINIX_DATA(vnode).zones[8]));
-		if (buf) {
+		const int error = get_buf(&vnode->mp->bufcache, le16toh(MINIX_DATA(vnode).zones[8]), &buf);
+		// TODO report error somehow
+		if (error == 0) {
 			minix_v1_zone_t *entries = buf->block;
 			for (minix_zone_t i = 0; i < MINIX_V1_ZONENUMS_PER_ZONE; i++) {
 				if (entries[i]) {

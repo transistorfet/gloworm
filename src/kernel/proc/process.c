@@ -40,7 +40,7 @@ void init_proc(void)
 	primordial_process = NULL;
 }
 
-struct process *new_proc(pid_t pid, uid_t uid)
+int new_proc(pid_t pid, uid_t uid, struct process **result)
 {
 	short slotnum;
 	short saved_status;
@@ -51,17 +51,17 @@ struct process *new_proc(pid_t pid, uid_t uid)
 	}
 
 	if (num_processes >= MAX_PROCESSES) {
-		return NULL;
+		return EAGAIN;
 	}
 
 	slotnum = next_slotnum();
 	if (slotnum < 0) {
-		return NULL;
+		return EAGAIN;
 	}
 
 	proc = kzalloc(sizeof(struct process));
 	if (!proc) {
-		return NULL;
+		return ENOMEM;
 	}
 
 	LOCK(saved_status);
@@ -95,7 +95,8 @@ struct process *new_proc(pid_t pid, uid_t uid)
 	insert_proc(proc);
 
 	UNLOCK(saved_status);
-	return proc;
+	*result = proc;
+	return 0;
 }
 
 struct process *get_proc(pid_t pid)

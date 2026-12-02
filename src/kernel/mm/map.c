@@ -75,7 +75,7 @@ void memory_region_free(struct memory_region *region)
 
 
 #if defined(CONFIG_MMU)
-physical_address_t file_memory_ops_load_page_at(struct memory_segment *segment, virtual_address_t vaddr)
+int file_memory_ops_load_page_at(struct memory_segment *segment, virtual_address_t vaddr, physical_address_t *result)
 {
 	int error;
 	struct kvec kvec;
@@ -85,7 +85,7 @@ physical_address_t file_memory_ops_load_page_at(struct memory_segment *segment, 
 
 	page = page_alloc(PAGE_SIZE, PAGE_F_USER);
 	if (!page) {
-		return NULL;
+		return ENOMEM;
 	}
 	zero_page(page);
 
@@ -93,19 +93,20 @@ physical_address_t file_memory_ops_load_page_at(struct memory_segment *segment, 
 	//printk("file offset: %x vaddr %x start %x end %x offset into segment %x, offset %x\n", file_offset, vaddr, segment->start, segment->end, (vaddr - segment->start), segment->offset);
 	error = vfs_seek(segment->file, file_offset, SEEK_SET);
 	if (error < 0) {
-		return NULL;
+		return error;
 	}
 
 	iovec_iter_init_simple_kvec(&iter, &kvec, (char *) page, PAGE_SIZE);
 	error = vfs_read(segment->file, &iter);
 	if (error < 0) {
-		return NULL;
+		return error;
 	}
 
 	//printk("newly loaded page, %d bytes\n", error);
 	//printk_dump((uint16_t *) page, PAGE_SIZE);
 
-	return page;
+	*result = page;
+	return 0;
 }
 
 struct memory_ops file_memory_ops = {
@@ -113,16 +114,17 @@ struct memory_ops file_memory_ops = {
 };
 
 
-physical_address_t anonymous_memory_ops_load_page_at(__unused struct memory_segment *segment, __unused virtual_address_t vaddr)
+int anonymous_memory_ops_load_page_at(__unused struct memory_segment *segment, __unused virtual_address_t vaddr, physical_address_t *result)
 {
 	physical_address_t page;
 
 	page = page_alloc(PAGE_SIZE, PAGE_F_USER);
 	if (!page) {
-		return NULL;
+		return ENOMEM;
 	}
 	zero_page(page);
-	return page;
+	*result = page;
+	return 0;
 }
 
 struct memory_ops anonymous_memory_ops = {
@@ -179,9 +181,9 @@ int memory_map_load_page_at(struct memory_map *map, virtual_address_t vaddr, cha
 				log_error("attempting to write to a read-only segment %x to %x\n", segment->start, segment->end);
 				return EPERM;
 			}
-			new_page = segment->ops->load_page_at(segment, vaddr);
-			if (!new_page) {
-				return ENOMEM;
+			error = segment->ops->load_page_at(segment, vaddr, &new_page);
+			if (error < 0) {
+				return error;
 			}
 			//log_debug("loading new page for %x -> %x\n", vaddr, new_page);
 			error = mmu_table_set_page(map->root_table, page_address, (uintptr_t) new_page, PAGE_SIZE, (segment->flags & SEG_WRITE) ? MMU_FLAG_WRITE : 0);
@@ -216,7 +218,7 @@ int memory_map_load_pages_into_kvec(struct memory_map *map, struct kvec *kvec, i
 
 			error = mmu_table_get_page(map->root_table, page_start, &page);
 			if (error < 0) {
-				return ENOENT;
+				return error;
 			}
 		}
 

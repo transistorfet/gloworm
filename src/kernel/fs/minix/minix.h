@@ -26,6 +26,11 @@
 typedef unsigned int minix_zone_t;
 typedef unsigned int minix_inode_t;
 
+typedef enum {
+	MINIX_FOUND = 0,
+	MINIX_NOT_FOUND = 1
+} minix_found_t;
+
 struct minix_super {
 	char max_filename;
 

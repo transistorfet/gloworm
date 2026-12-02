@@ -40,7 +40,7 @@ static void sync_vnodes(void)
 	}
 }
 
-static struct vnode *load_vnode(struct mount *mp, minix_inode_t ino)
+static int load_vnode(struct mount *mp, minix_inode_t ino, struct vnode **result)
 {
 	int error;
 	struct vnode *vnode;
@@ -51,7 +51,7 @@ static struct vnode *load_vnode(struct mount *mp, minix_inode_t ino)
 	//entry = _find_free_entry();
 	vnode = kmalloc(sizeof(struct minix_vnode));
 	if (!vnode) {
-		return NULL;
+		return ENOMEM;
 	}
 
 	//printk("L:%x;%d;%d\n", vnode, mp->dev, ino);
@@ -63,17 +63,17 @@ static struct vnode *load_vnode(struct mount *mp, minix_inode_t ino)
 	}
 
 	error = read_inode(vnode, ino);
-	if (error) {
-		// TODO set errno
+	if (error < 0) {
 		kmfree(vnode);
-		return NULL;
+		return error;
 	}
 
 	nodes_in_cache += 1;
-	return vnode;
+	*result = vnode;
+	return 0;
 }
 
-static struct vnode *get_vnode(struct mount *mp, minix_inode_t ino)
+static int get_vnode(struct mount *mp, minix_inode_t ino, struct vnode **result)
 {
 	struct vnode *vnode;
 
@@ -87,31 +87,35 @@ static struct vnode *get_vnode(struct mount *mp, minix_inode_t ino)
 			// Move to the front of the cache list
 			_queue_remove(&cache, &MINIX_DATA(vnode).node);
 			_queue_insert(&cache, &MINIX_DATA(vnode).node);
-			return vnode;
+			*result = vnode;
+			return 0;
 		}
 	}
 
-	return load_vnode(mp, ino);
+	return load_vnode(mp, ino, result);
 }
 
-static struct vnode *alloc_vnode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t device)
+static int alloc_vnode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t device, struct vnode **result)
 {
+	int error;
+	minix_inode_t ino;
 	struct vnode *vnode;
 
 	// TODO this should pass in the mp or superblock, but that would mean alloc_inode couldn't be used by the hacky mkfs function
-	bitnum_t ino = alloc_inode(mp, mode, uid, gid, device);
-	if (!ino) {
-		return NULL;
+	error = alloc_inode(mp, mode, uid, gid, device, &ino);
+	if (error < 0) {
+		return error;
 	}
 
-	vnode = load_vnode(mp, ino);
-	if (!vnode) {
+	error = load_vnode(mp, ino, &vnode);
+	if (error < 0) {
 		free_inode(mp, ino);
-		return NULL;
+		return error;
 	}
 
 	//printk("C:%x;%d\n", vnode, vnode->ino);
-	return vnode;
+	*result = vnode;
+	return 0;
 }
 
 static void mark_vnode_dirty(struct vnode *vnode)
