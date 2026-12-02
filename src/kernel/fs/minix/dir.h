@@ -43,13 +43,20 @@ static int dir_setup(struct vnode *vnode, struct vnode *parent)
 
 static short dir_is_empty(struct vnode *vnode)
 {
+	int error;
 	minix_zone_t zone;
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (minix_zone_t znum = 0; zone_lookup(vnode, znum, MFS_LOOKUP_ZONE, &zone) == MINIX_FOUND; znum++) {
-		const int error = get_buf(&vnode->mp->bufcache, zone, &buf);
+	for (minix_zone_t znum = 0; 1; znum++) {
+		error = zone_lookup(vnode, znum, MFS_LOOKUP_ZONE, &zone);
+		if (error < 0) {
+			return error;
+		} else if (error == MINIX_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&vnode->mp->bufcache, zone, &buf);
 		if (error < 0) {
 			return error;
 		}
@@ -67,13 +74,20 @@ static short dir_is_empty(struct vnode *vnode)
 
 static int dir_find_entry_by_inode(struct vnode *dir, minix_inode_t ino, char create, struct buf **result_buf, struct minix_v1_dirent **result_entry)
 {
+	int error;
 	minix_zone_t zone;
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (minix_zone_t znum = 0; zone_lookup(dir, znum, create, &zone) == MINIX_FOUND; znum++) {
-		const int error = get_buf(&dir->mp->bufcache, zone, &buf);
+	for (minix_zone_t znum = 0; 1; znum++) {
+		error = zone_lookup(dir, znum, create, &zone);
+		if (error < 0) {
+			return error;
+		} else if (error == MINIX_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&dir->mp->bufcache, zone, &buf);
 		if (error < 0) {
 			return error;
 		}
@@ -98,13 +112,20 @@ static int dir_find_entry_by_inode(struct vnode *dir, minix_inode_t ino, char cr
 
 static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result_buf, struct minix_v1_dirent **result_entry)
 {
+	int error;
 	minix_zone_t zone;
 	struct buf *buf;
 	struct minix_v1_dirent *entries;
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (minix_zone_t znum = 0; zone_lookup(dir, znum, create, &zone) == MINIX_FOUND; znum++) {
-		const int error = get_buf(&dir->mp->bufcache, zone, &buf);
+	for (minix_zone_t znum = 0; 1; znum++) {
+		error = zone_lookup(dir, znum, create, &zone);
+		if (error < 0) {
+			return error;
+		} else if (error == MINIX_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&dir->mp->bufcache, zone, &buf);
 		if (error < 0) {
 			return error;
 		}

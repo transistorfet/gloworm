@@ -87,8 +87,7 @@ static minix_found_t zone_lookup(struct vnode *vnode, minix_zone_t znum, char cr
 
 	ntiers = zone_calculate_tier(tiers, znum);
 	if (ntiers < 0) {
-		// TODO better error code here
-		return -1;
+		return EFBIG;
 	}
 
 	for (short tier = 0; tier < ntiers; tier++) {

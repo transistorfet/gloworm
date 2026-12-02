@@ -193,8 +193,9 @@ static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 	// Clear the first few blocks in cache before syncing the superblock
 	for (ext2_block_t i = 0; i < 1 + group_descriptor_blocks; i++) {
 		error = get_buf(&mp.bufcache, i, &buf);
-		if (error == 0) {
-			// TODO surface the error
+		if (error < 0) {
+			goto fail;
+		} else {
 			memset(buf->block, 0, block_size);
 			unref_buf(buf, BF_DIRTY);
 		}

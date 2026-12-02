@@ -82,18 +82,26 @@ static int dir_setup(struct vnode *vnode, struct vnode *parent)
 
 static int dir_is_empty(struct vnode *vnode)
 {
+	int error;
 	char *data;
 	ext2_block_t block;
 	struct buf *buf;
 	struct ext2_dirent *current_entry;
 	const int block_size = vnode->mp->block_size;
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (ext2_block_t znum = 0; block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK, &block) == EXT2_FOUND; znum++) {
-		const int error = get_buf(&vnode->mp->bufcache, block, &buf);
+	for (ext2_block_t znum = 0; 1; znum++) {
+		error = block_lookup(vnode, znum, EXT2_AF_LOOKUP_BLOCK, &block);
+		if (error < 0) {
+			return error;
+		} else if (error == EXT2_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&vnode->mp->bufcache, block, &buf);
 		if (error < 0) {
 			return error;
 		}
+
 		data = buf->block;
 		for (int i = 0; i < block_size; i += le16toh(current_entry->entry_len)) {
 			current_entry = (struct ext2_dirent *) &data[i];
@@ -111,6 +119,7 @@ static int dir_is_empty(struct vnode *vnode)
 
 static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result_buf, struct ext2_dirent **result_entry)
 {
+	int error;
 	char *data;
 	ext2_block_t block;
 	struct buf *buf;
@@ -118,9 +127,15 @@ static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char 
 	const int block_size = dir->mp->block_size;
 	const uint8_t filename_len = (uint8_t) strnlen(filename, 0xFF);
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (ext2_block_t znum = 0; block_lookup(dir, znum, create, &block) == EXT2_FOUND; znum++) {
-		const int error = get_buf(&dir->mp->bufcache, block, &buf);
+	for (ext2_block_t znum = 0; 1; znum++) {
+		error = block_lookup(dir, znum, create, &block);
+		if (error < 0) {
+			return error;
+		} else if (error == EXT2_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&dir->mp->bufcache, block, &buf);
 		if (error < 0) {
 			return error;
 		}
@@ -140,6 +155,7 @@ static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char 
 
 static int dir_find_empty_entry(struct vnode *dir, uint16_t filename_len, struct buf **result_buf, struct ext2_dirent **result_entry)
 {
+	int error;
 	char *data;
 	ext2_block_t block;
 	struct buf *buf;
@@ -147,9 +163,15 @@ static int dir_find_empty_entry(struct vnode *dir, uint16_t filename_len, struct
 	const int block_size = dir->mp->block_size;
 	const uint16_t new_entry_len = (uint16_t) align_up(sizeof(struct ext2_dirent) + filename_len, 4);
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (ext2_block_t znum = 0; block_lookup(dir, znum, EXT2_AF_CREATE_BLOCK, &block) == EXT2_FOUND; znum++) {
-		const int error = get_buf(&dir->mp->bufcache, block, &buf);
+	for (ext2_block_t znum = 0; 1; znum++) {
+		error = block_lookup(dir, znum, EXT2_AF_CREATE_BLOCK, &block);
+		if (error < 0) {
+			return error;
+		} else if (error == EXT2_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&dir->mp->bufcache, block, &buf);
 		if (error < 0) {
 			return error;
 		}
@@ -211,6 +233,7 @@ static int dir_alloc_entry(struct vnode *vnode, const char *filename, struct buf
 
 static int dir_free_entry(struct vnode *parent, struct vnode *vnode, const char *filename)
 {
+	int error;
 	char *data;
 	ext2_block_t block;
 	struct buf *buf;
@@ -218,9 +241,15 @@ static int dir_free_entry(struct vnode *parent, struct vnode *vnode, const char 
 	const int block_size = parent->mp->block_size;
 	const uint8_t filename_len = (uint8_t) strnlen(filename, 0xFF);
 
-	// TODO refactor these loops with zone_lookup, maybe even return the error
-	for (ext2_block_t znum = 0; block_lookup(parent, znum, EXT2_AF_LOOKUP_BLOCK, &block) == EXT2_FOUND; znum++) {
-		const int error = get_buf(&parent->mp->bufcache, block, &buf);
+	for (ext2_block_t znum = 0; 1 == EXT2_FOUND; znum++) {
+		error = block_lookup(parent, znum, EXT2_AF_LOOKUP_BLOCK, &block);
+		if (error < 0) {
+			return error;
+		} else if (error == EXT2_NOT_FOUND) {
+			break;
+		}
+
+		error = get_buf(&parent->mp->bufcache, block, &buf);
 		if (error < 0) {
 			return error;
 		}
