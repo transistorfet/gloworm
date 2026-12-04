@@ -22,8 +22,8 @@ int clone_process(struct process *parent_proc, struct clone_args *args, struct p
 	int error;
 	struct process *proc;
 
-	proc = new_proc(0, parent_proc->uid);
-	if (!proc) {
+	error = new_proc(0, parent_proc->uid, &proc);
+	if (error < 0) {
 		panic("Ran out of procs\n");
 	}
 

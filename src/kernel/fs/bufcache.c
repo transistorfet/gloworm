@@ -14,7 +14,7 @@
 
 
 static inline struct buf *_find_free_entry(struct bufcache *cache);
-static struct buf *_load_block(struct bufcache *cache, block_t num);
+static int _load_block(struct bufcache *cache, block_t num, struct buf **result);
 static inline struct buf *_create_entry(struct bufcache *cache);
 static inline int _read_entry(struct bufcache *cache, struct buf *entry);
 static inline int _write_entry(struct bufcache *cache, struct buf *entry);
@@ -51,7 +51,7 @@ void sync_bufcache(struct bufcache *cache)
 	}
 }
 
-struct buf *get_buf(struct bufcache *cache, block_t num)
+int get_buf(struct bufcache *cache, block_t num, struct buf **result)
 {
 	struct buf *cur;
 
@@ -62,11 +62,12 @@ struct buf *get_buf(struct bufcache *cache, block_t num)
 			// Move to the front of the cache list
 			_queue_remove(&cache->blocks, &cur->node);
 			_queue_insert(&cache->blocks, &cur->node);
-			return cur;
+			*result = cur;
+			return 0;
 		}
 	}
 
-	return _load_block(cache, num);
+	return _load_block(cache, num, result);
 }
 
 int unref_buf(struct buf *buf, short dirty)
@@ -91,31 +92,34 @@ void mark_buf_dirty(struct buf *buf)
 	buf->flags |= BF_DIRTY;
 }
 
-static struct buf *_load_block(struct bufcache *cache, block_t num)
+static int _load_block(struct bufcache *cache, block_t num, struct buf **result)
 {
+	int error;
 	struct buf *entry;
 
+	// TODO why is this here?
 	if (!cache->dev) {
 		log_error("bufcache: device is set to %s%d\n", get_driver_name(cache->dev), DEVMINOR(cache->dev));
-		return NULL;
+		return ENODEV;
 	}
 
 	entry = _find_free_entry(cache);
-	// TODO set errno?
 	if (!entry) {
-		return NULL;
+		return ENOMEM;
 	}
 
 	entry->refcount = 1;
 	entry->num = num;
 	entry->flags = 0;
 
-	if (_read_entry(cache, entry) < 0) {
+	error = _read_entry(cache, entry);
+	if (error < 0) {
 		entry->refcount = 0;
-		return NULL;
+		return error;
 	}
 
-	return entry;
+	*result = entry;
+	return 0;
 }
 
 static inline struct buf *_find_free_entry(struct bufcache *cache)
@@ -175,8 +179,11 @@ static inline int _read_entry(struct bufcache *cache, struct buf *entry)
 
 	//printk("READING %x: %x <- %x x %x\n", entry->dev, entry->block, (entry->num * cache->block_size), cache->block_size);
 	iovec_iter_init_simple_kvec(&iter, &kvec, entry->block, cache->block_size);
-	int size = dev_read(cache->dev, (entry->num * cache->block_size), &iter);
-	if (size != cache->block_size) {
+	ssize_t result = dev_read(cache->dev, (entry->num * cache->block_size), &iter);
+	if (result < 0) {
+		return result;
+	} else if (result != cache->block_size) {
+		log_debug("bufcache: expected %d bytes but only read %d\n", cache->block_size, result);
 		return -1;
 	}
 	return 0;
@@ -198,8 +205,11 @@ static inline int _write_entry(struct bufcache *cache, struct buf *entry)
 
 	//printk("WRITING %x: %x <- %x x %x\n", entry->dev, (entry->num * cache->block_size), entry->block, cache->block_size);
 	iovec_iter_init_simple_kvec(&iter, &kvec, entry->block, cache->block_size);
-	int size = dev_write(cache->dev, (entry->num * cache->block_size), &iter);
-	if (size != cache->block_size) {
+	ssize_t result = dev_write(cache->dev, (entry->num * cache->block_size), &iter);
+	if (result < 0) {
+		return result;
+	} else if (result != cache->block_size) {
+		log_debug("bufcache: expected %d bytes but only wrote %d\n", cache->block_size, result);
 		return -1;
 	}
 	entry->flags &= ~BF_DIRTY;

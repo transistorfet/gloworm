@@ -6580,4 +6580,14 @@ with short descriptors, initial shift: 4, levels: 1, table entries: 8192, page: 
 - that fixed it, and minix doesn't have this problem.  Only ext2.  Bug quashed? squashed?
 
 
+2026-12-02:
+
+- I was trying to fix some warnings under `-Wno-sign-conversion -Wconversion`, which is basically all the size conversion warnings.
+  Surprisingly, ext2 had no warnings (well I'm pretty sure a went through them and fixed them a recently), but minix had a bunch,
+  and when dug into them, I saw that a recent change from `minix_zone_t` being `uint16_t` to being unsigned int.  It might not have
+  caused problems, but there were some things that might not have compiled correctly
+- I changed a bunch of things to `minix_v1_zone_t`, which is uint16_t.  I don't have support for other versions, but one of the
+  other versions, possible v2, changes the zone size to uint32_t, which is why I thought I'd change the common type to uint32_t
+  effectively
+- I should probably make that explicit, and I'm going to have to put casts between `minix_zone_t` and `minix_v1_zone_t`
 

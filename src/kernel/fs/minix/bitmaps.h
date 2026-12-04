@@ -22,14 +22,15 @@ static inline uint8_t bit_mask(char bits)
 
 static inline int bitmap_init(struct bufcache *bufcache, minix_zone_t bitmap_start, int bitmap_size, int num_entries, short reserve)
 {
+	int error;
 	uint8_t *block;
 	struct buf *buf;
 
 	// Set only num_entries bits as free, and the rest of the block as reserved (unallocatable)
 	for (minix_zone_t i = bitmap_start; i < bitmap_start + bitmap_size; i++) {
-		buf = get_buf(bufcache, i);
-		if (!buf) {
-			return -1;
+		error = get_buf(bufcache, i, &buf);
+		if (error < 0) {
+			return error;
 		}
 		block = buf->block;
 
@@ -54,9 +55,9 @@ static inline int bitmap_init(struct bufcache *bufcache, minix_zone_t bitmap_sta
 		unref_buf(buf, BF_DIRTY);
 	}
 
-	buf = get_buf(bufcache, bitmap_start);
-	if (!buf) {
-		return -1;
+	error = get_buf(bufcache, bitmap_start, &buf);
+	if (error < 0) {
+		return error;
 	}
 	block = buf->block;
 
@@ -71,28 +72,26 @@ static inline int bitmap_init(struct bufcache *bufcache, minix_zone_t bitmap_sta
 	return 0;
 }
 
-static inline bitnum_t bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_start, int bitmap_size)
+static inline int bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_start, int bitmap_size, bitnum_t *result)
 {
 	char bit;
 	int zone = 0;
 	uint8_t *block;
-	bitnum_t result;
 	struct buf *buf;
 
 	for (; zone < bitmap_size; zone++) {
-		buf = get_buf(bufcache, bitmap_start + zone);
-		if (!buf) {
-			return 0;
+		const int error = get_buf(bufcache, bitmap_start + zone, &buf);
+		if (error < 0) {
+			return error;
 		}
 		block = buf->block;
 
 		for (int i = 0; i < MINIX_V1_ZONE_SIZE; i++) {
-			//printk("Bitsearch %d: %x\n", i, block[i]);
 			if ((uint8_t) ~block[i]) {
 				for (bit = 0; bit < 8 && ((0x01 << bit) & block[i]); bit++) {}
-				result = bit + (i * 8) + (zone * MINIX_V1_ZONE_SIZE * 8);
+				*result = bit + (i * 8) + (zone * MINIX_V1_ZONE_SIZE * 8);
 				#if defined(CONFIG_DEBUG)
-				if (result == 0) {
+				if (*result == 0) {
 					log_debug("%s: possible corruption or bug, tried to allocate block 0\n", minix_mount_ops.fstype);
 					unref_buf(buf, 0);
 					return 0;
@@ -100,18 +99,19 @@ static inline bitnum_t bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_
 				#endif
 				block[i] |= (0x01 << bit);
 				unref_buf(buf, BF_DIRTY);
-				return result;
+				return 0;
 			}
 		}
 
 		unref_buf(buf, 0);
 	}
-
-	return 0;
+	return ENOSPC;
 }
 
 static inline int bit_free(struct bufcache *bufcache, minix_zone_t bitmap_start, bitnum_t bitnum)
 {
+	struct buf *buf;
+
 	#if defined(CONFIG_DEBUG)
 	if (bitnum == 0) {
 		log_debug("%s: possible corruption or bug, tried to free block 0\n", minix_mount_ops.fstype);
@@ -122,13 +122,13 @@ static inline int bit_free(struct bufcache *bufcache, minix_zone_t bitmap_start,
 	minix_zone_t zone = (bitnum >> 3) / MINIX_V1_ZONE_SIZE;
 	int i = (bitnum >> 3);
 	char bit = (bitnum & 0x7);
-	struct buf *buf = get_buf(bufcache, bitmap_start + zone);
-	if (!buf) {
-		return -1;
+	const int error = get_buf(bufcache, bitmap_start + zone, &buf);
+	if (error < 0) {
+		return error;
 	}
 	uint8_t *block = buf->block;
 
-	block[i] &= ~(0x01 << bit);
+	block[i] &= (uint8_t) ~(0x01 << bit);
 	unref_buf(buf, BF_DIRTY);
 	return 0;
 }

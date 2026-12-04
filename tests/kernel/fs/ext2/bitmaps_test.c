@@ -11,6 +11,15 @@
 
 extern struct buf mock_bufs[];
 
+struct mount_ops ext2_mount_ops = {
+	"ext2fs",
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+};
+
 int test_bitmap_alloc_free(void)
 {
 	bitnum_t bit;
@@ -25,15 +34,15 @@ int test_bitmap_alloc_free(void)
 	printk_dump_bytes(bitmap_data, 4);
 	assert(!memcmp(bitmap_data, "\x01\x00\x0F\xFF", 4));
 
-	bit = bit_alloc(&bufcache, bitmap_blocknum);
+	assert(bit_alloc(&bufcache, bitmap_blocknum, &bit) == 0);
 	assert(bit != 0);
 	printk("allocated %d\n", bit);
 
-	bit = bit_alloc(&bufcache, bitmap_blocknum);
+	assert(bit_alloc(&bufcache, bitmap_blocknum, &bit) == 0);
 	assert(bit != 0);
 	printk("allocated %d\n", bit);
 
-	bit = bit_alloc(&bufcache, bitmap_blocknum);
+	assert(bit_alloc(&bufcache, bitmap_blocknum, &bit) == 0);
 	assert(bit != 0);
 	printk("allocated %d\n", bit);
 
@@ -45,7 +54,7 @@ int test_bitmap_alloc_free(void)
 	printk_dump_bytes(bitmap_data, 4);
 	assert(!memcmp(bitmap_data, "\x0D\x00\x0F\xFF", 4));
 
-	bit = bit_alloc(&bufcache, bitmap_blocknum);
+	assert(bit_alloc(&bufcache, bitmap_blocknum, &bit) == 0);
 	assert(bit != 0);
 	printk("allocated %d\n", bit);
 	printk_dump_bytes(bitmap_data, 4);

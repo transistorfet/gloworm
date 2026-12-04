@@ -11,6 +11,7 @@ extern struct mount_ops ext2_mount_ops;
 static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 {
 	int error;
+	struct buf *buf;
 	struct ext2_super super;
 	struct ext2_block_group groups[64];
 
@@ -134,12 +135,11 @@ static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 
 		// Zero the inode table
 		for (ext2_block_t i = 0; i < inode_table_blocks; i++) {
-			struct buf *inode_buf = get_buf(&mp.bufcache, groups[group].inode_table + i);
-			if (!inode_buf) {
-				error = EIO;
+			error = get_buf(&mp.bufcache, groups[group].inode_table + i, &buf);
+			if (error < 0) {
 				goto fail;
 			}
-			char *data = inode_buf->block;
+			char *data = buf->block;
 			char state = 0;
 
 			// If the whole buf is *not* zero, then set to zero
@@ -149,7 +149,7 @@ static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 					state = BF_DIRTY;
 				}
 			}
-			unref_buf(inode_buf, state);
+			unref_buf(buf, state);
 		}
 	}
 
@@ -170,7 +170,10 @@ static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 	bad_node.vn.ino = EXT2_BAD_INO;
 	bad_node.vn.nlinks = 0;
 
-	dir_setup(&bad_node.vn, NULL);
+	error = dir_setup(&bad_node.vn, NULL);
+	if (error < 0) {
+		goto fail;
+	}
 	write_inode(&bad_node.vn, bad_node.vn.ino);
 
 	memset(&root_node, 0, sizeof(struct ext2_vnode));
@@ -181,13 +184,18 @@ static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 	root_node.vn.nlinks = 1;
 	root_node.vn.ino = EXT2_ROOT_INO;
 
-	dir_setup(&root_node.vn, NULL);
+	error = dir_setup(&root_node.vn, NULL);
+	if (error < 0) {
+		goto fail;
+	}
 	write_inode(&root_node.vn, root_node.vn.ino);
 
 	// Clear the first few blocks in cache before syncing the superblock
 	for (ext2_block_t i = 0; i < 1 + group_descriptor_blocks; i++) {
-		struct buf *buf = get_buf(&mp.bufcache, i);
-		if (buf) {
+		error = get_buf(&mp.bufcache, i, &buf);
+		if (error < 0) {
+			goto fail;
+		} else {
 			memset(buf->block, 0, block_size);
 			unref_buf(buf, BF_DIRTY);
 		}

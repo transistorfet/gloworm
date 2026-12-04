@@ -37,15 +37,16 @@ void sync_bufcache(__unused struct bufcache *cache)
 	log_info("sync_bufcache called\n");
 }
 
-struct buf *get_buf(__unused struct bufcache *cache, block_t num)
+int get_buf(__unused struct bufcache *cache, block_t num, struct buf **result)
 {
 	if (num > MAX_TEST_BUFS) {
 		log_error("error: invalid block number %d\n", num);
-		return NULL;
+		return EAGAIN;
 	}
 
 	mock_bufs[num].refcount += 1;
-	return &mock_bufs[num];
+	*result = &mock_bufs[num];
+	return 0;
 }
 
 int unref_buf(struct buf *buf, __unused short dirty)

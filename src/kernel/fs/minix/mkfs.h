@@ -11,7 +11,10 @@ extern struct mount_ops minix_mount_ops;
 
 static int minix_mkfs(device_t dev, const struct mkfs_options *opts)
 {
+	int error;
+	struct buf *dir_buf;
 	struct buf *super_buf;
+	struct buf *inode_buf;
 	struct bufcache bufcache;
 	struct minix_v1_superblock *super_v1;
 	struct minix_v1_superblock super_v1_cached;
@@ -38,9 +41,9 @@ static int minix_mkfs(device_t dev, const struct mkfs_options *opts)
 	super_v1->state = 0x0001;
 
 	// Write the superblock
-	super_buf = get_buf(&bufcache, MINIX_V1_SUPER_ZONE);
-	if (!super_buf) {
-		return -1;
+	error = get_buf(&bufcache, MINIX_V1_SUPER_ZONE, &super_buf);
+	if (error < 0) {
+		return error;
 	}
 	super_v1 = (struct minix_v1_superblock *) super_buf->block;
 
@@ -66,9 +69,9 @@ static int minix_mkfs(device_t dev, const struct mkfs_options *opts)
 
 	// Zero the inode table
 	for (int i = 0; i < (super_v1->num_inodes >> MINIX_V1_LOG_INODES_PER_ZONE); i++) {
-		struct buf *inode_buf = get_buf(&bufcache, MINIX_V1_INODE_TABLE_START(super_v1) + i);
-		if (!inode_buf) {
-			return ENOMEM;
+		error = get_buf(&bufcache, MINIX_V1_INODE_TABLE_START(super_v1) + i, &inode_buf);
+		if (error < 0) {
+			return error;
 		}
 		memset(inode_buf->block, 0x00, MINIX_V1_ZONE_SIZE);
 		unref_buf(inode_buf, BF_DIRTY);
@@ -78,9 +81,9 @@ static int minix_mkfs(device_t dev, const struct mkfs_options *opts)
 	minix_zone_t dir_zone = super_v1->first_zone;
 
 	// Initialize root inode
-	struct buf *inode_buf = get_buf(&bufcache, MINIX_V1_INODE_TABLE_START(super_v1));
-	if (!inode_buf) {
-		return ENOMEM;
+	error = get_buf(&bufcache, MINIX_V1_INODE_TABLE_START(super_v1), &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 	struct minix_v1_inode *inode_table = inode_buf->block;
 
@@ -93,9 +96,9 @@ static int minix_mkfs(device_t dev, const struct mkfs_options *opts)
 	unref_buf(inode_buf, BF_DIRTY);
 
 	// Initialize root directory
-	struct buf *dir_buf = get_buf(&bufcache, dir_zone);
-	if (!dir_buf) {
-		return ENOMEM;
+	error = get_buf(&bufcache, dir_zone, &dir_buf);
+	if (error < 0) {
+		return error;
 	}
 	struct minix_v1_dirent *entries = dir_buf->block;
 	memset(dir_buf->block, 0, MINIX_V1_ZONE_SIZE);

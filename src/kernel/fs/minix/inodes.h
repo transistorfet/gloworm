@@ -13,24 +13,25 @@
 #include "minix.h"
 #include "bitmaps.h"
 
-static minix_inode_t alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t rdev)
+static int alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t rdev, minix_inode_t *result)
 {
+	int error;
 	bitnum_t inode_num;
 	struct buf *inode_buf;
 	struct minix_super *super;
 	struct minix_v1_inode *inode_table;
 
 	super = MINIX_SUPER(mp->super);
-	inode_num = bit_alloc(&mp->bufcache, MINIX_V1_INODE_BITMAP_START, super->super_v1.imap_blocks);
+	error = bit_alloc(&mp->bufcache, MINIX_V1_INODE_BITMAP_START, super->super_v1.imap_blocks, &inode_num);
 	if (!inode_num) {
 		return ENOSPC;
 	}
 
 	short inode_offset = (inode_num - 1) & (MINIX_V1_INODES_PER_ZONE - 1);
 	minix_zone_t block_offset = (inode_num - 1) >> MINIX_V1_LOG_INODES_PER_ZONE;
-	inode_buf = get_buf(&mp->bufcache, MINIX_V1_INODE_TABLE_START(&super->super_v1) + block_offset);
-	if (!inode_buf) {
-		return ENOMEM;
+	error = get_buf(&mp->bufcache, MINIX_V1_INODE_TABLE_START(&super->super_v1) + block_offset, &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 
 	inode_table = inode_buf->block;
@@ -48,8 +49,8 @@ static minix_inode_t alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t
 	}
 
 	unref_buf(inode_buf, BF_DIRTY);
-
-	return inode_num;
+	*result = inode_num;
+	return 0;
 }
 
 static int free_inode(struct mount *mp, minix_inode_t ino)
@@ -67,9 +68,9 @@ static int read_inode(struct vnode *vnode, minix_inode_t ino)
 
 	short inode_offset = (ino - 1) & (MINIX_V1_INODES_PER_ZONE - 1);
 	minix_zone_t block_offset = (ino - 1) >> MINIX_V1_LOG_INODES_PER_ZONE;
-	inode_buf = get_buf(&vnode->mp->bufcache, MINIX_V1_INODE_TABLE_START(&super->super_v1) + block_offset);
-	if (!inode_buf) {
-		return ENOMEM;
+	const int error = get_buf(&vnode->mp->bufcache, MINIX_V1_INODE_TABLE_START(&super->super_v1) + block_offset, &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 
 	inode_table = inode_buf->block;
@@ -101,9 +102,9 @@ static int write_inode(struct vnode *vnode, minix_inode_t ino)
 	super = MINIX_SUPER(vnode->mp->super);
 	short inode_offset = (ino - 1) & (MINIX_V1_INODES_PER_ZONE - 1);
 	minix_zone_t block_offset = (ino - 1) >> MINIX_V1_LOG_INODES_PER_ZONE;
-	inode_buf = get_buf(&vnode->mp->bufcache, MINIX_V1_INODE_TABLE_START(&super->super_v1) + block_offset);
-	if (!inode_buf) {
-		return ENOMEM;
+	const int error = get_buf(&vnode->mp->bufcache, MINIX_V1_INODE_TABLE_START(&super->super_v1) + block_offset, &inode_buf);
+	if (error < 0) {
+		return error;
 	}
 
 	inode_table = inode_buf->block;

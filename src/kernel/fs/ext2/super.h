@@ -143,8 +143,8 @@ static int load_superblock(struct mount *mp)
 
 			offset = 0;
 			descriptor_block_num += 1;
-			buf = get_buf(&mp->bufcache, descriptor_block_num);
-			if (!buf) {
+			error = get_buf(&mp->bufcache, descriptor_block_num, &buf);
+			if (error < 0) {
 				goto fail;
 			}
 		}
@@ -183,12 +183,12 @@ static void free_superblock(struct ext2_super *super)
 
 static int sync_superblock(struct bufcache *bufcache, struct ext2_super *super)
 {
-	struct buf *buf = NULL;
+	int error;
+	struct buf *buf;
 
-	buf = get_buf(bufcache, super->super.superblock_block);
-	if (!buf) {
-		// TODO what do if error?
-		return EIO;
+	error = get_buf(bufcache, super->super.superblock_block, &buf);
+	if (error < 0) {
+		return error;
 	}
 	const int super_offset = (super->super.superblock_block == 0) ? EXT2_FIRST_SUPERBLOCK_BYTE_OFFSET : 0;
 	struct ext2_superblock *super_on_disk = (struct ext2_superblock *) &((char *) buf->block)[super_offset];
@@ -207,10 +207,9 @@ static int sync_superblock(struct bufcache *bufcache, struct ext2_super *super)
 
 			offset = 0;
 			descriptor_block_num += 1;
-			buf = get_buf(bufcache, descriptor_block_num);
-			if (!buf) {
-				// TODO what do if error?
-				return EIO;
+			error = get_buf(bufcache, descriptor_block_num, &buf);
+			if (error < 0) {
+				return error;
 			}
 		}
 

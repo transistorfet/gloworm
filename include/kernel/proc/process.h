@@ -83,7 +83,7 @@ struct process_iter {
 };
 
 void init_proc(void);
-struct process *new_proc(pid_t pid, uid_t uid);
+int new_proc(pid_t pid, uid_t uid, struct process **result);
 struct process *get_proc(pid_t pid);
 int reset_proc(struct process *proc);
 int close_proc(struct process *proc);

@@ -19,8 +19,9 @@
 #define EXT2_AF_CREATE_BLOCK		1
 
 
-static ext2_block_t ext2_alloc_block(struct mount *mp)
+static int ext2_alloc_block(struct mount *mp, ext2_block_t *result)
 {
+	int error;
 	int group;
 	bitnum_t bit;
 	struct buf *buf;
@@ -39,24 +40,25 @@ static ext2_block_t ext2_alloc_block(struct mount *mp)
 		return ENOSPC;
 	}
 
-	bit = bit_alloc(&mp->bufcache, super->groups[group].block_bitmap);
-	if (!bit) {
-		return NULL;
+	error = bit_alloc(&mp->bufcache, super->groups[group].block_bitmap, &bit);
+	if (error < 0) {
+		return error;
 	}
 	super->groups[group].free_block_count -= 1;
 	super->super.total_unalloc_blocks -= 1;
 
 	const ext2_block_t blocknum = (super->super.inodes_per_group * group) + bit;
 
-	buf = get_buf(&mp->bufcache, blocknum);
-	if (!buf) {
-		return NULL;
+	error = get_buf(&mp->bufcache, blocknum, &buf);
+	if (error < 0) {
+		return error;
 	}
 
 	memset(buf->block, 0, block_size);
 	unref_buf(buf, BF_DIRTY);
 
-	return blocknum;
+	*result = blocknum;
+	return 0;
 }
 
 static void ext2_free_block(struct mount *mp, ext2_block_t blocknum)
@@ -107,17 +109,16 @@ static inline char block_calculate_tier(ext2_block_t *tiers, ext2_block_t znum, 
 	return -1;
 }
 
-static ext2_block_t block_lookup(struct vnode *vnode, ext2_block_t znum, char create)
+static ext2_found_t block_lookup(struct vnode *vnode, ext2_block_t znum, char create, ext2_block_t *result)
 {
-	ext2_block_t ret;
 	char ntiers;
 	ext2_block_t *block;
 	struct buf *buf = NULL;
 	ext2_block_t tiers[EXT2_TIERS];
 
 	ntiers = block_calculate_tier(tiers, znum, EXT2_SUPER(vnode->mp->super)->log_blocknums_per_block);
-	if (ntiers < 0) {
-		return 0;
+	if (ntiers <= 0) {
+		return EFBIG;
 	}
 
 	for (short tier = 0; tier < ntiers; tier++) {
@@ -127,9 +128,9 @@ static ext2_block_t block_lookup(struct vnode *vnode, ext2_block_t znum, char cr
 			if (buf) {
 				unref_buf(buf, 0);
 			}
-			buf = get_buf(&vnode->mp->bufcache, le32toh(*block));
-			if (!buf) {
-				return 0;
+			const int error = get_buf(&vnode->mp->bufcache, le32toh(*block), &buf);
+			if (error < 0) {
+				return error;
 			}
 
 			block = &EXT2_BLOCKNUM_TABLE(buf->block)[tiers[tier]];
@@ -137,7 +138,11 @@ static ext2_block_t block_lookup(struct vnode *vnode, ext2_block_t znum, char cr
 
 		if (!*block) {
 			if (create) {
-				*block = htole32(ext2_alloc_block(vnode->mp));
+				const int error = ext2_alloc_block(vnode->mp, block);
+				if (error < 0) {
+					return error;
+				}
+				*block = htole32(*block);
 				if (buf) {
 					mark_buf_dirty(buf);
 				}
@@ -145,26 +150,29 @@ static ext2_block_t block_lookup(struct vnode *vnode, ext2_block_t znum, char cr
 				if (buf) {
 					unref_buf(buf, 0);
 				}
-				return 0;
+				return EXT2_NOT_FOUND;
 			}
 		}
 	}
 
-	ret = (ext2_block_t) le32toh(*block);
+	*result = (ext2_block_t) le32toh(*block);
 	if (buf) {
 		unref_buf(buf, 0);
 	}
-	return ret;
+	return EXT2_FOUND;
 }
 
 static void block_free_table(struct mount *mp, ext2_block_t blocknum, uint8_t levels_below)
 {
+	struct buf *buf;
+
 	if (!blocknum) {
 		return;
 	}
 
-	struct buf *buf = get_buf(&mp->bufcache, blocknum);
-	if (buf) {
+	const int error = get_buf(&mp->bufcache, blocknum, &buf);
+	if (error < 0) {
+		// TODO fix this???
 		return;
 	}
 

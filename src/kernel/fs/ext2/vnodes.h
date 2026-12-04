@@ -40,7 +40,7 @@ static void sync_vnodes(void)
 	}
 }
 
-static struct vnode *load_vnode(struct mount *mp, ext2_inode_t ino)
+static int load_vnode(struct mount *mp, ext2_inode_t ino, struct vnode **result)
 {
 	int error;
 	struct vnode *vnode;
@@ -51,7 +51,7 @@ static struct vnode *load_vnode(struct mount *mp, ext2_inode_t ino)
 	//entry = _find_free_entry();
 	vnode = kmalloc(sizeof(struct ext2_vnode));
 	if (!vnode) {
-		return NULL;
+		return ENOMEM;
 	}
 
 	//printk("L:%x;%d;%d\n", vnode, mp->dev, ino);
@@ -64,16 +64,16 @@ static struct vnode *load_vnode(struct mount *mp, ext2_inode_t ino)
 
 	error = read_inode(vnode, ino);
 	if (error) {
-		// TODO set errno
 		kmfree(vnode);
-		return NULL;
+		return error;
 	}
 
 	nodes_in_cache += 1;
-	return vnode;
+	*result = vnode;
+	return 0;
 }
 
-static struct vnode *get_vnode(struct mount *mp, ext2_inode_t ino)
+static int get_vnode(struct mount *mp, ext2_inode_t ino, struct vnode **result)
 {
 	struct vnode *vnode;
 
@@ -87,30 +87,32 @@ static struct vnode *get_vnode(struct mount *mp, ext2_inode_t ino)
 			// Move to the front of the cache list
 			_queue_remove(&cache, &EXT2_DATA(vnode).node);
 			_queue_insert(&cache, &EXT2_DATA(vnode).node);
-			return vnode;
+			*result = vnode;
+			return 0;
 		}
 	}
 
-	return load_vnode(mp, ino);
+	return load_vnode(mp, ino, result);
 }
 
-static struct vnode *alloc_vnode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t device)
+static int alloc_vnode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, device_t device, struct vnode **result)
 {
-	struct vnode *vnode;
+	int error;
+	ext2_inode_t ino;
 
-	const ext2_inode_t ino = alloc_inode(mp, mode, uid, gid, device);
-	if (!ino) {
-		return NULL;
+	error = alloc_inode(mp, mode, uid, gid, device, &ino);
+	if (error < 0) {
+		return error;
 	}
 
-	vnode = load_vnode(mp, ino);
-	if (!vnode) {
-		free_inode(vnode, ino);
-		return NULL;
+	error = load_vnode(mp, ino, result);
+	if (error < 0) {
+		free_inode(mp, mode, ino);
+		return error;
 	}
 
 	//printk("C:%x;%d\n", vnode, vnode->ino);
-	return vnode;
+	return 0;
 }
 
 static void mark_vnode_dirty(struct vnode *vnode)
@@ -120,7 +122,7 @@ static void mark_vnode_dirty(struct vnode *vnode)
 
 static int delete_vnode(struct vnode *vnode)
 {
-	free_inode(vnode, vnode->ino);
+	free_inode(vnode->mp, vnode->mode, vnode->ino);
 	vnode->ino = 0;
 	return 0;
 }
