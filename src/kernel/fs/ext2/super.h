@@ -91,7 +91,7 @@ static int load_superblock(struct mount *mp)
 
 	if (le16toh(super_on_disk->magic) != EXT2_MAGIC) {
 		log_error("%s: error reading magic, expected %x but got %x\n", mp->ops->fstype, EXT2_MAGIC, le16toh(super_on_disk->magic));
-		return EINVAL;
+		return EBADMAGIC;
 	}
 
 	const int total_blocks = le32toh(super_on_disk->total_blocks);

@@ -38,22 +38,82 @@ extern int errno;
 #define	EPIPE		-32	/* Broken pipe */
 #define	EDOM		-33	/* Math argument out of domain of func */
 #define	ERANGE		-34	/* Math result not representable */
+
 #define	EDEADLK		-35	/* Resource deadlock would occur */
 #define	ENAMETOOLONG	-36	/* File name too long */
 #define	ENOLCK		-37	/* No record locks available */
 #define	ENOSYS		-38	/* Invalid system call number */
 #define	ENOTEMPTY	-39	/* Directory not empty */
+#define	ELOOP		-40	/* Too many symbolic links encountered */
+#define	EWOULDBLOCK	EAGAIN	/* Operation would block */
+#define	ENOMSG		-42	/* No message of desired type */
+#define	EIDRM		-43	/* Identifier removed */
 
-#define EAFNOSUPPORT	-40
-#define EWOULDBLOCK	-41
-#define EISCONN		-42	/* Already connected */
-#define EADDRINUSE	-43	/* Address in use */
-#define ECONNREFUSED	-44	/* Connection refused */
-#define ECONNRESET	-45	/* Connection reset */
-#define ETIMEDOUT	-46	/* Connection timed out */
-#define ENOTCONN	-47	/* No connection */
+#define	EDEADLOCK	EDEADLK
+
+#define	EBFONT		-59	/* Bad font file format */
+#define	ENOSTR		-60	/* Device not a stream */
+#define	ENODATA		-61	/* No data available */
+#define	ETIME		-62	/* Timer expired */
+#define	ENOSR		-63	/* Out of streams resources */
+#define	ENONET		-64	/* Machine is not on the network */
+#define	ENOPKG		-65	/* Package not installed */
+#define	EREMOTE		-66	/* Object is remote */
+#define	ENOLINK		-67	/* Link has been severed */
+#define	EADV		-68	/* Advertise error */
+#define	ESRMNT		-69	/* Srmount error */
+#define	ECOMM		-70	/* Communication error on send */
+#define	EPROTO		-71	/* Protocol error */
+#define	EMULTIHOP	-72	/* Multihop attempted */
+
+#define	EBADMSG		-74	/* Not a data message */
+#define	EFSBADCRC	EBADMSG	/* Bad CRC detected */
+#define	EOVERFLOW	-75	/* Value too large for defined data type */
+#define	ENOTUNIQ	-76	/* Name not unique on network */
+#define	EBADFD		-77	/* File descriptor in bad state */
+#define	EREMCHG		-78	/* Remote address changed */
+
+#define	EILSEQ		-84	/* Illegal byte sequence */
+#define	ERESTART	-85	/* Interrupted system call should be restarted */
+#define	ESTRPIPE	-86	/* Streams pipe error */
+#define	EUSERS		-87	/* Too many users */
+#define	ENOTSOCK	-88	/* Socket operation on non-socket */
+#define	EDESTADDRREQ	-89	/* Destination address required */
+#define	EMSGSIZE	-90	/* Message too long */
+#define	EPROTOTYPE	-91	/* Protocol wrong type for socket */
+#define	ENOPROTOOPT	-92	/* Protocol not available */
+#define	EPROTONOSUPPORT	-93	/* Protocol not supported */
+#define	ESOCKTNOSUPPORT	-94	/* Socket type not supported */
+#define	EOPNOTSUPP	-95	/* Operation not supported on transport endpoint */
+#define	EPFNOSUPPORT	-96	/* Protocol family not supported */
+#define	EAFNOSUPPORT	-97	/* Address family not supported by protocol */
+#define	EADDRINUSE	-98	/* Address already in use */
+#define	EADDRNOTAVAIL	-99	/* Cannot assign requested address */
+#define	ENETDOWN	-100	/* Network is down */
+#define	ENETUNREACH	-101	/* Network is unreachable */
+#define	ENETRESET	-102	/* Network dropped connection because of reset */
+#define	ECONNABORTED	-103	/* Software caused connection abort */
+#define	ECONNRESET	-104	/* Connection reset by peer */
+#define	ENOBUFS		-105	/* No buffer space available */
+#define	EISCONN		-106	/* Transport endpoint is already connected */
+#define	ENOTCONN	-107	/* Transport endpoint is not connected */
+#define	ESHUTDOWN	-108	/* Cannot send after transport endpoint shutdown */
+#define	ETOOMANYREFS	-109	/* Too many references: cannot splice */
+#define	ETIMEDOUT	-110	/* Connection timed out */
+#define	ECONNREFUSED	-111	/* Connection refused */
+#define	EHOSTDOWN	-112	/* Host is down */
+#define	EHOSTUNREACH	-113	/* No route to host */
+
+#define	EALREADY	-114	/* Operation already in progress */
+#define	EINPROGRESS	-115	/* Operation now in progress */
+#define	ESTALE		-116	/* Stale file handle */
+#define	EUCLEAN		-117	/* Structure needs cleaning */
+#define	EFSCORRUPTED	EUCLEAN	/* Filesystem is corrupted */
+
 
 #define	EKILL		-1000	/* Fatal error, kill the current running process */
 #define	ENOVNODE	-1001	/* Too many vnodes in use */
+#define ENOSUPPORT	-1002	/* Feature not supported */
+#define EBADMAGIC	-1003	/* Bad file system magic number */
 
 #endif

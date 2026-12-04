@@ -57,7 +57,7 @@ static int load_superblock(struct mount *mp)
 
 	if (le16toh(super_v1->magic) != MINIX_MAGIC) {
 		log_error("%s: error reading magic, expected %x but got %x\n", mp->ops->fstype, MINIX_MAGIC, le16toh(super_v1->magic));
-		return EINVAL;
+		return EBADMAGIC;
 	}
 
 	super = kmalloc(sizeof(struct minix_super));

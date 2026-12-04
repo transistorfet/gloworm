@@ -1,13 +1,11 @@
 
+* change errno.h numbers to be positive values to match the standard, and then return the negative value everywhere
 * fix stdint.h to use __SIZEOF_LONG__ or __UINT32_TYPE__ and stuff to build the types.  With that, I should be able to use -mshort to make code smaller/more efficient
-* use EFSCORRUPTED or EUCLEAN as a return from bitmap.h bit_alloc, for that new error check, alloc/free bit 0
 * try using the linker directly, and separating the ccflags and ldflags more intentionally.  Is there a difference in binary built?
 * when compiling libc for gloworm (instead of for 'none') does it print things to the screen using putchar() or does it pass the whole string into `write()`
-* ext2_alloc_block returns a negative number from a function that's return type is unsigned
 * add -Wextra, even though it doesn't seem to catch all the type size issues.  I have to specifically request -Wconversion in order to get the warning I want, but it's over zealous
 * why does procfs use dev=1?  Can I avoid that hack somehow?  Just need to assign some device numbers for special partitions, either with devmajor=0, or devmajor=?
 * normalize using start/end vs start/length (or the other way around?)  Which way?  Length avoids the edgecase of end, but end saves on an addition each step?  Maybe not worth it when you have to do an extra comparison
-* change errno.h numbers to be positive values to match the standard, and then return the negative value everywhere
 
 * when there's a trailing / to rm or mkdir, it will create something weird(?) it seems to just reject it.  Should the user program parse it out, or should the syscall accept it as input?
 * why does malloc "out of memory" cause the OS to lock up instead of just terminating the process?

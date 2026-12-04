@@ -241,7 +241,7 @@ static int dir_free_entry(struct vnode *parent, struct vnode *vnode, const char 
 	const int block_size = parent->mp->block_size;
 	const uint8_t filename_len = (uint8_t) strnlen(filename, 0xFF);
 
-	for (ext2_block_t znum = 0; 1 == EXT2_FOUND; znum++) {
+	for (ext2_block_t znum = 0; 1; znum++) {
 		error = block_lookup(parent, znum, EXT2_AF_LOOKUP_BLOCK, &block);
 		if (error < 0) {
 			return error;

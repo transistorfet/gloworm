@@ -76,7 +76,7 @@ static int bit_alloc(struct bufcache *bufcache, ext2_block_t bitmap_blocknum, bi
 			if (*result == 0) {
 				log_debug("%s: possible corruption or bug, tried to allocate block 0\n", ext2_mount_ops.fstype);
 				unref_buf(buf, 0);
-				return -1;
+				return EFSCORRUPTED;
 			}
 			#endif
 			data[i] |= (0x01 << bit);
@@ -95,7 +95,7 @@ static inline int bit_free(struct bufcache *bufcache, ext2_block_t bitmap_blockn
 	#if defined(CONFIG_DEBUG)
 	if (bitnum == 0) {
 		log_debug("%s: possible corruption or bug, tried to free block 0\n", ext2_mount_ops.fstype);
-		return 0;
+		return EFSCORRUPTED;
 	}
 	#endif
 

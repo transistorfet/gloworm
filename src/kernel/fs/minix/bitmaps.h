@@ -94,7 +94,7 @@ static inline int bit_alloc(struct bufcache *bufcache, minix_zone_t bitmap_start
 				if (*result == 0) {
 					log_debug("%s: possible corruption or bug, tried to allocate block 0\n", minix_mount_ops.fstype);
 					unref_buf(buf, 0);
-					return 0;
+					return EFSCORRUPTED;
 				}
 				#endif
 				block[i] |= (0x01 << bit);
@@ -115,7 +115,7 @@ static inline int bit_free(struct bufcache *bufcache, minix_zone_t bitmap_start,
 	#if defined(CONFIG_DEBUG)
 	if (bitnum == 0) {
 		log_debug("%s: possible corruption or bug, tried to free block 0\n", minix_mount_ops.fstype);
-		return 0;
+		return EFSCORRUPTED;
 	}
 	#endif
 
