@@ -1,4 +1,6 @@
 
+* fix stdint.h to use __SIZEOF_LONG__ or __UINT32_TYPE__ and stuff to build the types.  With that, I should be able to use -mshort to make code smaller/more efficient
+* use EFSCORRUPTED or EUCLEAN as a return from bitmap.h bit_alloc, for that new error check, alloc/free bit 0
 * try using the linker directly, and separating the ccflags and ldflags more intentionally.  Is there a difference in binary built?
 * when compiling libc for gloworm (instead of for 'none') does it print things to the screen using putchar() or does it pass the whole string into `write()`
 * ext2_alloc_block returns a negative number from a function that's return type is unsigned

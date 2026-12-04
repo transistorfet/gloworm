@@ -128,7 +128,7 @@ static inline int bit_free(struct bufcache *bufcache, minix_zone_t bitmap_start,
 	}
 	uint8_t *block = buf->block;
 
-	block[i] &= ~(0x01 << bit);
+	block[i] &= (uint8_t) ~(0x01 << bit);
 	unref_buf(buf, BF_DIRTY);
 	return 0;
 }
