@@ -26,7 +26,7 @@ static inline int get_inode_group(struct mount *mp, ext2_inode_t ino)
 	const struct ext2_super *super = EXT2_SUPER(mp->super);
 	const int group = (ino - 1) >> super->log_inodes_per_group;
 	if (group >= super->num_groups) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	return group;
 }
@@ -36,7 +36,7 @@ static inline struct inode_location get_inode_block_and_offset(struct mount *mp,
 	const struct ext2_super *super = EXT2_SUPER(mp->super);
 	const int group = (ino - 1) >> super->log_inodes_per_group;
 	if (group >= super->num_groups) {
-		const struct inode_location result = { EINVAL, 0 };
+		const struct inode_location result = { -EINVAL, 0 };
 		return result;
 	}
 
@@ -66,7 +66,7 @@ static int alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, devi
 		}
 	}
 	if (group >= super->num_groups) {
-		return ENOSPC;
+		return -ENOSPC;
 	}
 
 	error = bit_alloc(&mp->bufcache, super->groups[group].inode_bitmap, &group_inode_num);

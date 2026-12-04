@@ -58,7 +58,7 @@ int mem_add_geometry(physical_address_t base, size_t size)
 {
 	if (num_devices >= MAX_DEVICES) {
 		log_error("%s: exceeded maximum number of disk devices\n", mem_driver.name);
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	devices[num_devices].base = base;
@@ -93,7 +93,7 @@ int mem_init(void)
 int mem_open(devminor_t minor, __unused int access)
 {
 	if (minor >= num_devices) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	return 0;
 }
@@ -101,7 +101,7 @@ int mem_open(devminor_t minor, __unused int access)
 int mem_close(devminor_t minor)
 {
 	if (minor >= num_devices) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	return 0;
 }
@@ -109,13 +109,13 @@ int mem_close(devminor_t minor)
 ssize_t mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 {
 	if (minor >= num_devices) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	size_t size = iovec_iter_remaining(iter);
 	struct mem_geometry *geo = &devices[minor];
 
 	if ((size_t) offset > geo->size) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if ((size_t) offset + size > geo->size) {
 		size = geo->size - (size_t) offset;
@@ -127,13 +127,13 @@ ssize_t mem_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 ssize_t mem_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
 {
 	if (minor >= num_devices) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	size_t size = iovec_iter_remaining(iter);
 	struct mem_geometry *geo = &devices[minor];
 
 	if ((size_t) offset > geo->size) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if ((size_t) offset + size > geo->size) {
 		size = geo->size - (size_t) offset;
@@ -145,9 +145,9 @@ ssize_t mem_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
 int mem_ioctl(devminor_t minor, __unused unsigned int request, __unused struct iovec_iter *iter, __unused uid_t uid)
 {
 	if (minor >= num_devices) {
-		return ENXIO;
+		return -ENXIO;
 	}
-	return EINVAL;
+	return -EINVAL;
 }
 
 int mem_poll(__unused devminor_t minor, int events)
@@ -158,7 +158,7 @@ int mem_poll(__unused devminor_t minor, int events)
 off_t mem_seek(devminor_t minor, off_t position, int whence, off_t offset)
 {
 	if (minor >= num_devices) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	struct mem_geometry *geo = &devices[minor];
 
@@ -172,7 +172,7 @@ off_t mem_seek(devminor_t minor, off_t position, int whence, off_t offset)
 			position = geo->size + position;
 			break;
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 
 	if (position > (off_t) geo->size) {

@@ -150,7 +150,7 @@ static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char 
 		}
 		unref_buf(buf, 0);
 	}
-	return ENOSPC;
+	return -ENOSPC;
 }
 
 static int dir_find_empty_entry(struct vnode *dir, uint16_t filename_len, struct buf **result_buf, struct ext2_dirent **result_entry)
@@ -209,7 +209,7 @@ static int dir_find_empty_entry(struct vnode *dir, uint16_t filename_len, struct
 		}
 		unref_buf(buf, 0);
 	}
-	return ENOSPC;
+	return -ENOSPC;
 }
 
 static int dir_alloc_entry(struct vnode *vnode, const char *filename, struct buf **result_buf, struct ext2_dirent **result_entry)
@@ -275,7 +275,7 @@ static int dir_free_entry(struct vnode *parent, struct vnode *vnode, const char 
 		}
 		unref_buf(buf, 0);
 	}
-	return ENOENT;
+	return -ENOENT;
 }
 
 #endif

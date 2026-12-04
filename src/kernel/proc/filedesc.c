@@ -71,7 +71,7 @@ int find_unused_fd(struct fd_table *table)
 			return i;
 		}
 	}
-	return EMFILE;
+	return -EMFILE;
 }
 
 struct vfile *get_fd(struct fd_table *table, int fd)

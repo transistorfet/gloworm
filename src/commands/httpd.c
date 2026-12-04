@@ -203,8 +203,8 @@ int read_loop(int listenfd)
 
 		error = select(max + 1, &rd, NULL, NULL, &timeout);
 		if (error < 0) {
-			if (error == EINTR) {
-				printf("Received EINTR\n");
+			if (error == -EINTR) {
+				printf("Received -EINTR\n");
 				break;
 			}
 			printf("Error during select: %d\n", error);

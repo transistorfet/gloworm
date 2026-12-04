@@ -36,7 +36,7 @@ void packet_free(struct packet *pack)
 int packet_append(struct packet *pack, const void *ptr, int nbytes)
 {
 	if (pack->length + nbytes > pack->capacity) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	memcpy(&pack->data[pack->length], ptr, nbytes);
 	pack->length += nbytes;
@@ -49,7 +49,7 @@ int packet_append_iovec(struct packet *pack, struct iovec_iter *iter)
 
 	nbytes = iovec_iter_remaining(iter);
 	if ((size_t) pack->length + nbytes > (size_t) pack->capacity) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	pack->length += memcpy_out_of_iter(iter, &pack->data[pack->length], nbytes);
 	return 0;

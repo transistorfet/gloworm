@@ -222,7 +222,7 @@ int udp_create_endpoint(struct protocol *proto, struct socket *sock, const struc
 
 	// Make sure the address and port aren't already in use
 	if (udp_lookup_endpoint(proto, src.addr, src.port)) {
-		return EADDRINUSE;
+		return -EADDRINUSE;
 	}
 
 	ep = kmalloc(sizeof(struct udp_endpoint));
@@ -271,11 +271,11 @@ int udp_endpoint_connect(struct endpoint *ep, const struct sockaddr *sockaddr, s
 	struct sockaddr_in *addr = (struct sockaddr_in *) sockaddr;
 
 	if (UDP_ENDPOINT(ep)->dest.port) {
-		return EISCONN;
+		return -EISCONN;
 	}
 
 	if (!sockaddr || len < sizeof(struct sockaddr_in)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	UDP_ENDPOINT(ep)->dest.addr = addr->sin_addr.s_addr;
@@ -290,12 +290,12 @@ int udp_endpoint_send_to(struct endpoint *ep, struct iovec_iter *iter, const str
 	struct ipv4_address dest;
 
 	if (!sockaddr && !(UDP_ENDPOINT(ep)->dest.port)) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 
 	if (sockaddr) {
 		if (len < sizeof(struct sockaddr_in)) {
-			return EINVAL;
+			return -EINVAL;
 		}
 		dest.addr = ((struct sockaddr_in *) sockaddr)->sin_addr.s_addr;
 		dest.port = ((struct sockaddr_in *) sockaddr)->sin_port;
@@ -318,7 +318,7 @@ int udp_endpoint_recv_from(struct endpoint *ep, struct iovec_iter *iter, struct 
 
 	pack = _queue_head(&uep->recv_queue);
 	if (!pack) {
-		return EWOULDBLOCK;
+		return -EWOULDBLOCK;
 	}
 
 	_queue_remove(&uep->recv_queue, &pack->node);
@@ -343,20 +343,20 @@ int udp_endpoint_get_options(struct endpoint *ep, __unused int level, int optnam
 	switch (optname) {
 		case SO_GETSOCKNAME: {
 			if (!UDP_ENDPOINT(ep)->src.addr) {
-				return ENOTCONN;
+				return -ENOTCONN;
 			}
 			inet_load_sockaddr((struct sockaddr *) optval, optlen, &UDP_ENDPOINT(ep)->src);
 			return 0;
 		}
 		case SO_GETPEERNAME: {
 			if (!UDP_ENDPOINT(ep)->dest.addr) {
-				return ENOTCONN;
+				return -ENOTCONN;
 			}
 			inet_load_sockaddr((struct sockaddr *) optval, optlen, &UDP_ENDPOINT(ep)->dest);
 			return 0;
 		}
 		default: {
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 }
@@ -365,7 +365,7 @@ int udp_endpoint_set_options(__unused struct endpoint *ep, __unused int level, i
 {
 	switch (optname) {
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 }
 

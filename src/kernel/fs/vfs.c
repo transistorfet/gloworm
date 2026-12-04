@@ -70,7 +70,7 @@ int vfs_mount(struct vnode *cwd, const char *path, device_t dev, struct mount_op
 	log_info("%s: mounting (%s%d) at %s\n", ops->fstype, get_driver_name(dev), DEVMINOR(dev), path);
 
 	if (uid != SU_UID) {
-		return EPERM;
+		return -EPERM;
 	}
 
 	if (!root_fs) {
@@ -84,12 +84,12 @@ int vfs_mount(struct vnode *cwd, const char *path, device_t dev, struct mount_op
 
 	if (vnode && (vnode->bits & VBF_MOUNTED)) {
 		vfs_unref_vnode(vnode);
-		return EBUSY;
+		return -EBUSY;
 	}
 
 	for (short i = 0; i < VFS_MOUNT_MAX; i++) {
 		if (mountpoints[i].dev == dev) {
-			return EBUSY;
+			return -EBUSY;
 		}
 	}
 
@@ -121,7 +121,7 @@ int vfs_mount(struct vnode *cwd, const char *path, device_t dev, struct mount_op
 			return 0;
 		}
 	}
-	return ENOMEM;
+	return -ENOMEM;
 }
 
 int vfs_unmount(device_t dev, uid_t uid)
@@ -137,11 +137,11 @@ int vfs_unmount(device_t dev, uid_t uid)
 	}
 
 	if (!mp) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	if (uid != SU_UID) {
-		return EPERM;
+		return -EPERM;
 	}
 
 	error = mp->ops->sync(mp);
@@ -204,7 +204,7 @@ int vfs_lookup(struct vnode *cwd, const char *path, int flags, uid_t uid, struct
 	char component[NAME_MAX];
 
 	if (!result) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	cur = (cwd && path[0] != VFS_SEP) ? cwd : root_fs->root_node;
@@ -220,7 +220,7 @@ int vfs_lookup(struct vnode *cwd, const char *path, int flags, uid_t uid, struct
 			mp = _find_mount_by_vnode(cur);
 			vfs_unref_vnode(cur);
 			if (!mp) {
-				return ENXIO;
+				return -ENXIO;
 			}
 			cur = vfs_ref_vnode(mp->root_node);
 		}
@@ -234,13 +234,13 @@ int vfs_lookup(struct vnode *cwd, const char *path, int flags, uid_t uid, struct
 		// This is not the last component, so it must be directory in order to continue
 		if (!S_ISDIR(cur->mode)) {
 			vfs_unref_vnode(cur);
-			return ENOTDIR;
+			return -ENOTDIR;
 		}
 
 		// TODO this seems to be wrong according to how linux behaves...
 		if (!verify_mode_access(uid, R_OK, cur->uid, cur->gid, cur->mode)) {
 			vfs_unref_vnode(cur);
-			return EPERM;
+			return -EPERM;
 		}
 
 		for (j = 0; j < NAME_MAX - 1 && path[i] && path[i] != VFS_SEP; i++, j++) {
@@ -253,7 +253,7 @@ int vfs_lookup(struct vnode *cwd, const char *path, int flags, uid_t uid, struct
 
 		if (j >= NAME_MAX) {
 			vfs_unref_vnode(cur);
-			return ENAMETOOLONG;
+			return -ENAMETOOLONG;
 		}
 
 		// If we're supposed to stop before the last component, then skip the lookup and we'll exit from the loop at the top
@@ -276,7 +276,7 @@ int vfs_lookup(struct vnode *cwd, const char *path, int flags, uid_t uid, struct
 		}
 	}
 
-	return ENOENT;
+	return -ENOENT;
 }
 
 int vfs_reverse_lookup(struct vnode *cwd, char *buf, size_t size, uid_t uid)
@@ -295,7 +295,7 @@ int vfs_reverse_lookup(struct vnode *cwd, char *buf, size_t size, uid_t uid)
 
 	// TODO this only works for directories, but if we took another vnode arg, we could optionally include its filename
 	if (!S_ISDIR(cwd->mode)) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	j = size;
@@ -367,7 +367,7 @@ int vfs_access(struct vnode *cwd, const char *path, int mode, uid_t uid)
 	}
 
 	if (mode && !verify_mode_access(uid, mode, vnode->uid, vnode->gid, vnode->mode)) {
-		error = EPERM;
+		error = -EPERM;
 	} else {
 		error = 0;
 	}
@@ -387,11 +387,11 @@ int vfs_chmod(struct vnode *cwd, const char *path, int mode, uid_t uid)
 	}
 
 	if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-		return EROFS;
+		return -EROFS;
 	}
 
 	if (!verify_mode_access(uid, W_OK, vnode->uid, vnode->gid, vnode->mode)) {
-		return EPERM;
+		return -EPERM;
 	}
 
 	vnode->mode = (vnode->mode & ~07777) | (mode & 07777);
@@ -411,12 +411,12 @@ int vfs_chown(struct vnode *cwd, const char *path, uid_t owner, gid_t group, uid
 	}
 
 	if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-		return EROFS;
+		return -EROFS;
 	}
 
 	if (!verify_mode_access(uid, W_OK, vnode->uid, vnode->gid, vnode->mode)) {
 		vfs_unref_vnode(vnode);
-		return EPERM;
+		return -EPERM;
 	}
 	vnode->uid = owner;
 	vnode->gid = group;
@@ -437,12 +437,12 @@ int vfs_mknod(struct vnode *cwd, const char *path, mode_t mode, device_t dev, ui
 	}
 
 	if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-		return EROFS;
+		return -EROFS;
 	}
 
 	if (!verify_mode_access(uid, W_OK, vnode->uid, vnode->gid, vnode->mode)) {
 		vfs_unref_vnode(vnode);
-		return EPERM;
+		return -EPERM;
 	}
 
 	const char *filename = path_last_component(path);
@@ -450,8 +450,8 @@ int vfs_mknod(struct vnode *cwd, const char *path, mode_t mode, device_t dev, ui
 	vfs_unref_vnode(tmp);
 	if (error == 0) {
 		vfs_unref_vnode(vnode);
-		return EEXIST;
-	} else if (error != ENOENT) {
+		return -EEXIST;
+	} else if (error != -ENOENT) {
 		vfs_unref_vnode(vnode);
 		return error;
 	}
@@ -472,7 +472,7 @@ int vfs_link(struct vnode *cwd, const char *oldpath, const char *newpath, uid_t 
 	// TODO We still don't check that there are no loops
 
 	if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-		return EROFS;
+		return -EROFS;
 	}
 
 	error = vfs_lookup(cwd, oldpath, VLOOKUP_NORMAL, uid, &vnode);
@@ -490,23 +490,23 @@ int vfs_link(struct vnode *cwd, const char *oldpath, const char *newpath, uid_t 
 
 	// If the target exists, then return an error
 	error = parent->ops->lookup(parent, filename, &tmpvnode);
-	if (error == ENOENT) {
+	if (error == -ENOENT) {
 		error = 0;
 	} else {
 		if (!error) {
 			vfs_unref_vnode(tmpvnode);
 		}
-		error = EEXIST;
+		error = -EEXIST;
 	}
 
 	// Verify that parent directory is writable
 	if (!error && !verify_mode_access(uid, W_OK, parent->uid, parent->gid, parent->mode)) {
-		error = EACCES;
+		error = -EACCES;
 	}
 
 	// Verify they're on the same mount point
 	if (!error && (vnode->mp != parent->mp)) {
-		error = EXDEV;
+		error = -EXDEV;
 	}
 
 	if (error) {
@@ -534,13 +534,13 @@ int vfs_unlink(struct vnode *cwd, const char *path, uid_t uid)
 	}
 
 	if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-		return EROFS;
+		return -EROFS;
 	}
 
 	// Verify that parent directory is writable
 	if (!verify_mode_access(uid, W_OK, parent->uid, parent->gid, parent->mode)) {
 		vfs_unref_vnode(parent);
-		return EACCES;
+		return -EACCES;
 	}
 
 	// We look up the file here to check permissions
@@ -553,7 +553,7 @@ int vfs_unlink(struct vnode *cwd, const char *path, uid_t uid)
 
 	// Verify that the file we're trying to delete is writable
 	if (!verify_mode_access(uid, W_OK, vnode->uid, vnode->gid, vnode->mode)) {
-		error = EPERM;
+		error = -EPERM;
 	}
 
 	if (!error) {
@@ -578,13 +578,13 @@ static inline int _rename_find_parent(struct vnode *cwd, const char *path, uid_t
 	}
 
 	if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-		return EROFS;
+		return -EROFS;
 	}
 
 	// Verify that the parent directory of the old location is writable and searchable
 	if (!verify_mode_access(uid, W_OK | X_OK, vnode->uid, vnode->gid, vnode->mode)) {
 		vfs_unref_vnode(vnode);
-		return EACCES;
+		return -EACCES;
 	}
 
 	*result = vnode;
@@ -600,12 +600,12 @@ int vfs_rename(struct vnode *cwd, const char *oldpath, const char *newpath, uid_
 
 	oldname = path_last_component(oldpath);
 	if (*oldname == '\0' || !strcmp(oldname, ".") || !strcmp(oldname, "..")) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	newname = path_last_component(newpath);
 	if (*newname == '\0' || !strcmp(newname, ".") || !strcmp(newname, "..")) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	error = _rename_find_parent(cwd, oldpath, uid, &oldparent);
@@ -642,7 +642,7 @@ int vfs_open(struct vnode *cwd, const char *path, int flags, mode_t mode, uid_t 
 	struct vnode *vnode = NULL;
 
 	if (!file) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	if (!(mode & S_IFMT)) {
@@ -658,19 +658,19 @@ int vfs_open(struct vnode *cwd, const char *path, int flags, mode_t mode, uid_t 
 		const char *filename = path_last_component(path);
 		if (!path_valid_component(filename)) {
 			vfs_unref_vnode(vnode);
-			return EINVAL;
+			return -EINVAL;
 		}
 
 		// Lookup the last path component, or create a new file if an error occurs during lookup
 		if (vnode->ops->lookup(vnode, filename, &vnode)) {
 			if (vnode->mp->bits & VFS_MBF_READ_ONLY) {
-				return EROFS;
+				return -EROFS;
 			}
 
 			// Verify that parent directory is writable
 			if (!verify_mode_access(uid, W_OK, vnode->uid, vnode->gid, vnode->mode)) {
 				vfs_unref_vnode(vnode);
-				return EPERM;
+				return -EPERM;
 			}
 
 			struct vnode *parent = vnode;
@@ -692,12 +692,12 @@ int vfs_open(struct vnode *cwd, const char *path, int flags, mode_t mode, uid_t 
 	}
 	if (!verify_mode_access(uid, required_mode, vnode->uid, vnode->gid, vnode->mode)) {
 		vfs_unref_vnode(vnode);
-		return EPERM;
+		return -EPERM;
 	}
 
 	*file = new_fileptr(vnode, flags);
 	if (!*file) {
-		return ENFILE;
+		return -ENFILE;
 	}
 
 	if (flags & O_TRUNC && S_ISREG(vnode->mode)) {
@@ -735,7 +735,7 @@ int vfs_close(struct vfile *file)
 ssize_t vfs_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if ((file->flags & O_ACCMODE) == O_WRONLY) {
-		return EACCES;
+		return -EACCES;
 	}
 	return file->ops->read(file, iter);
 }
@@ -743,10 +743,10 @@ ssize_t vfs_read(struct vfile *file, struct iovec_iter *iter)
 ssize_t vfs_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if ((file->vnode->mp->bits & VFS_MBF_READ_ONLY) && (S_ISREG(file->vnode->mode) || S_ISDIR(file->vnode->mode))) {
-		return EROFS;
+		return -EROFS;
 	}
 	if ((file->flags & O_ACCMODE) == O_RDONLY) {
-		return EACCES;
+		return -EACCES;
 	}
 	return file->ops->write(file, iter);
 }

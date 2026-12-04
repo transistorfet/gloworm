@@ -51,7 +51,7 @@ int send_signal(pid_t pid, int signum)
 
 	proc = get_proc(pid);
 	if (!proc) {
-		return ESRCH;
+		return -ESRCH;
 	}
 	return dispatch_signal(proc, signum);
 }
@@ -75,7 +75,7 @@ int dispatch_signal(struct process *proc, int signum)
 	sigset_t sigmask;
 
 	if (signum <= 0 || signum >= 32) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	sigmask = signal_to_map(signum);
 
@@ -129,10 +129,10 @@ void cleanup_signal_handler(void)
 		suspend_proc(current_proc, 0);
 	}
 
-	// With a custom signal handler, the return value would likely get changed, so re-set it to EINTR
+	// With a custom signal handler, the return value would likely get changed, so re-set it to -EINTR
 	// Otherwise the current system call can't be cancelled, and Ctrl-C with a custom handler can't exit the program
 	if (!(current_proc->signals.actions[signum - 1].sa_flags & SA_RESTART)) {
-		set_proc_return_value(current_proc, EINTR);
+		set_proc_return_value(current_proc, -EINTR);
 		current_proc->bits |= PB_DONT_SET_RETURN_VAL;
 	}
 

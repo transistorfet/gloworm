@@ -30,7 +30,7 @@ int net_register_protocol(struct protocol *proto)
 			return 0;
 		}
 	}
-	return ENOMEM;
+	return -ENOMEM;
 }
 
 struct protocol *net_get_protocol(int domain, int type, int protocol)
@@ -66,7 +66,7 @@ int net_incoming_packet(struct protocol *proto, struct packet *pack)
 int net_create_endpoint(struct protocol *proto, struct socket *sock, const struct sockaddr *sockaddr, socklen_t len, struct endpoint **result)
 {
 	if (!proto->ops->create_endpoint) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 	return proto->ops->create_endpoint(proto, sock, sockaddr, len, result);
 }

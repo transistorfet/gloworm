@@ -139,7 +139,7 @@ static inline int copy_uint8_into_iter(struct iovec_iter *iter, uint8_t byte)
 		}
 		default: {
 			log_debug("attempting to write into an invalid iovec iter: %d\n", iter->type);
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 	return 1;
@@ -166,7 +166,7 @@ static inline uint8_t copy_uint8_out_of_iter(struct iovec_iter *iter)
 		}
 		default: {
 			log_debug("attempting to write into an invalid iovec iter: %d\n", iter->type);
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 }

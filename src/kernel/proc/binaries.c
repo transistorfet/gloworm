@@ -34,7 +34,7 @@ int load_binary(const char *path, struct process *proc, struct string_array *arg
 	struct memory_map *map = NULL;
 
 	if (vfs_access(proc->cwd, path, X_OK, proc->uid)) {
-		return EPERM;
+		return -EPERM;
 	}
 
 	if ((error = vfs_open(proc->cwd, path, O_RDONLY, 0, proc->uid, &file)) < 0) {
@@ -43,18 +43,18 @@ int load_binary(const char *path, struct process *proc, struct string_array *arg
 
 	if (!S_ISREG(file->vnode->mode)) {
 		vfs_close(file);
-		return EISDIR;
+		return -EISDIR;
 	}
 
 	// Allocate the process memory and initialize the memory maps
 	map = memory_map_alloc();
 	if (!map) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	error = load_elf_binary(file, map, &entry);
 	// If the file was not a valid ELF binary, then execute it as a flat binary
-	if (error == ENOEXEC) {
+	if (error == -ENOEXEC) {
 		error = vfs_seek(file, 0, SEEK_SET);
 		if (!error) {
 			error = load_flat_binary(file, map, &entry);
@@ -92,7 +92,7 @@ int load_binary(const char *path, struct process *proc, struct string_array *arg
 int load_flat_binary(struct vfile *file, struct memory_map *map, void **entry)
 {
 	size_t mem_size;
-	int error = ENOMEM;
+	int error = -ENOMEM;
 	struct kvec kvec;
 	struct iovec_iter iter;
 	uintptr_t user_mem_start;
@@ -157,7 +157,7 @@ int load_elf_binary(struct vfile *file, struct memory_map *map, void **entry)
 	short num_ph;
 	size_t mem_size;
 	size_t segment_size;
-	int error = ENOMEM;
+	int error = -ENOMEM;
 	struct kvec kvec[100];
 	struct iovec_iter iter;
 	uintptr_t user_mem_start;
@@ -172,12 +172,12 @@ int load_elf_binary(struct vfile *file, struct memory_map *map, void **entry)
 
 	// Look for the ELF signature, 32-bit Big Endian ELF Version 1
 	if (memcmp(header.e_ident, "\x7F\x45\x4C\x46\x01\x02\x01", 7)) {
-		return ENOEXEC;
+		return -ENOEXEC;
 	}
 
 	// Make sure it's an executable for the the current machine
 	if (header.e_type != ET_EXEC || header.e_machine != ELF_MACHINE || header.e_phentsize != sizeof(Elf32_Phdr)) {
-		return ENOEXEC;
+		return -ENOEXEC;
 	}
 
 	// Load the program headers from the ELF file
@@ -205,7 +205,7 @@ int load_elf_binary(struct vfile *file, struct memory_map *map, void **entry)
 			// compiled without a proper --entry start -Ttext=0x0000
 			#if !defined(CONFIG_MMU)
 			if (prog_headers[i].p_vaddr >= 0x80000000) {
-				return EFAULT;
+				return -EFAULT;
 			}
 			#endif
 
@@ -219,7 +219,7 @@ int load_elf_binary(struct vfile *file, struct memory_map *map, void **entry)
 		}
 	}
 	if (mem_size == 0) {
-		return ENOEXEC;
+		return -ENOEXEC;
 	}
 
 	#if defined(CONFIG_MMU)
@@ -235,7 +235,7 @@ int load_elf_binary(struct vfile *file, struct memory_map *map, void **entry)
 	struct memory_region *object = NULL;
 	object = memory_region_alloc_user_memory(mem_size, vfs_ref_fileptr(file));
 	if (!object) {
-		error = ENOMEM;
+		error = -ENOMEM;
 		goto fail;
 	}
 

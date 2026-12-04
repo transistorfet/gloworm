@@ -164,7 +164,7 @@ ssize_t memcpy_into_iter(struct iovec_iter *iter, const void *buf, size_t nbytes
 		}
 		default: {
 			log_debug("attempting to write into an invalid iovec iter: %d\n", iter->type);
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 }
@@ -189,7 +189,7 @@ ssize_t memcpy_out_of_iter(struct iovec_iter *iter, void *buf, size_t nbytes)
 		}
 		default: {
 			log_debug("attempting to write into an invalid iovec iter: %d\n", iter->type);
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 }
@@ -209,7 +209,7 @@ int iovec_iter_advance(struct iovec_iter *iter, size_t advance)
 		}
 		default: {
 			log_debug("attempting to write into an invalid iovec iter: %d\n", iter->type);
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 }
@@ -242,7 +242,7 @@ int iovec_iter_rewind(struct iovec_iter *iter, size_t rewind)
 		}
 		default: {
 			log_debug("attempting to write into an invalid iovec iter: %d\n", iter->type);
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 }

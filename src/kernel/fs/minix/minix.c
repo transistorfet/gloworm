@@ -27,7 +27,7 @@
 #else
 static int minix_mkfs(device_t dev, const struct mkfs_options *opts)
 {
-	return ENOENT;
+	return -ENOENT;
 }
 #endif
 
@@ -117,7 +117,7 @@ int minix_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t u
 	struct minix_v1_dirent *dir;
 
 	if (strlen(filename) > MINIX_V1_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
@@ -159,7 +159,7 @@ int minix_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t
 	struct minix_v1_dirent *dir;
 
 	if (strlen(filename) > MINIX_V1_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
@@ -189,7 +189,7 @@ int minix_lookup(struct vnode *vnode, const char *filename, struct vnode **resul
 	struct minix_v1_dirent *entry;
 
 	if (strlen(filename) > MINIX_V1_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	error = dir_find_entry_by_name(vnode, filename, MFS_LOOKUP_ZONE, &buf, &entry);
@@ -212,7 +212,7 @@ int minix_link(struct vnode *oldvnode, struct vnode *newparent, const char *file
 	struct minix_v1_dirent *dir;
 
 	if (strlen(filename) > MINIX_V1_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	error = dir_alloc_entry(newparent, filename, &buf, &dir);
@@ -235,7 +235,7 @@ int minix_unlink(struct vnode *parent, struct vnode *vnode, const char *filename
 	struct minix_v1_dirent *dir;
 
 	if (S_ISDIR(vnode->mode) && !dir_is_empty(vnode)) {
-		return ENOTEMPTY;
+		return -ENOTEMPTY;
 	}
 
 	error = dir_find_entry_by_name(parent, filename, MFS_LOOKUP_ZONE, &buf, &dir);
@@ -266,7 +266,7 @@ int minix_rename(struct vnode *vnode, struct vnode *oldparent, const char *oldna
 	if (!error) {
 		// TODO delete existing file instead of error??
 		unref_buf(newbuf, 0);
-		return EEXIST;
+		return -EEXIST;
 	} else {
 		error = dir_alloc_entry(newparent, newname, &newbuf, &newdir);
 		if (error < 0) {
@@ -292,7 +292,7 @@ int minix_rename(struct vnode *vnode, struct vnode *oldparent, const char *oldna
 int minix_truncate(struct vnode *vnode)
 {
 	if (S_ISDIR(vnode->mode)) {
-		return EISDIR;
+		return -EISDIR;
 	}
 	zone_free_all(vnode);
 	vnode->size = 0;
@@ -332,7 +332,7 @@ int minix_close(__unused struct vfile *file)
 ssize_t minix_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
-		return EISDIR;
+		return -EISDIR;
 	}
 
 	int error = 0;
@@ -386,7 +386,7 @@ ssize_t minix_read(struct vfile *file, struct iovec_iter *iter)
 ssize_t minix_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
-		return EISDIR;
+		return -EISDIR;
 	}
 
 	int error = 0;
@@ -444,7 +444,7 @@ ssize_t minix_write(struct vfile *file, struct iovec_iter *iter)
 
 int minix_ioctl(__unused struct vfile *file, __unused unsigned int request, __unused struct iovec_iter *iter, __unused uid_t uid)
 {
-	return EINVAL;
+	return -EINVAL;
 }
 
 off_t minix_seek(struct vfile *file, off_t position, int whence)
@@ -459,7 +459,7 @@ off_t minix_seek(struct vfile *file, off_t position, int whence)
 			position = file->vnode->size + position;
 			break;
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 
 	// TODO this is a hack for now so I don't have to deal with gaps in files
@@ -482,7 +482,7 @@ int minix_readdir(struct vfile *file, struct dirent *dir)
 	struct minix_v1_dirent *entries;
 
 	if (!S_ISDIR(file->vnode->mode)) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	znum = file->position >> MINIX_V1_LOG_DIRENTS_PER_ZONE;

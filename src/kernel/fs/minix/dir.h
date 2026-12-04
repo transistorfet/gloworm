@@ -107,7 +107,7 @@ static int dir_find_entry_by_inode(struct vnode *dir, minix_inode_t ino, char cr
 		}
 		unref_buf(buf, 0);
 	}
-	return ENOENT;
+	return -ENOENT;
 }
 
 static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char create, struct buf **result_buf, struct minix_v1_dirent **result_entry)
@@ -139,7 +139,7 @@ static int dir_find_entry_by_name(struct vnode *dir, const char *filename, char 
 		}
 		unref_buf(buf, 0);
 	}
-	return ENOENT;
+	return -ENOENT;
 }
 
 

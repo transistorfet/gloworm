@@ -49,7 +49,7 @@ int init_page_block(struct page_block *block, physical_address_t addr, size_t si
 
 	const uintptr_t total_pages = size >> PAGE_ADDR_BITS;
 	if (total_pages == 0) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	bitmap_nbytes = align_up(total_pages > 8 ? total_pages >> 3 : 1, PAGES_PER_INDEX);
@@ -81,7 +81,7 @@ int append_global_page_block(physical_address_t start, size_t size, uint32_t fla
 		const size_t previous_last_block_end = global_blocks[num_global_blocks].base + (global_blocks[num_global_blocks].total_pages * PAGE_SIZE);
 		if (start < previous_last_block_end) {
 			log_debug("pages: overlapping page block (note: they must be added in ascending order)\n");
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 

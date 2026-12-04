@@ -122,7 +122,7 @@ static inline int get_table(mmu_descriptor_t *root_table, virtual_address_t virt
 				// There's an early termination page descriptor entry, but we're only mapping a virtual address that's within this single page
 				// instead of mapping the whole page, which is an error
 				result->table = NULL;
-				return EEXIST;
+				return -EEXIST;
 			} else {
 				result->table = table;
 				return 0;
@@ -144,7 +144,7 @@ static inline int get_table(mmu_descriptor_t *root_table, virtual_address_t virt
 				} else {
 					result->table = NULL;
 					result->bits = bits;
-					return ENOENT;
+					return -ENOENT;
 				}
 			}
 			//printk("descending into %x [table: %x, i: %d, bits: %d]\n", next_table, table, i, bits);
@@ -156,7 +156,7 @@ static inline int get_table(mmu_descriptor_t *root_table, virtual_address_t virt
 	}
 	result->table = NULL;
 	result->bits = 0;
-	return ENOENT;
+	return -ENOENT;
 }
 
 /// Modify the MMU tables according to the flags
@@ -211,7 +211,7 @@ int mmu_table_map(mmu_descriptor_t *root_table, virtual_address_t virtual_addr, 
 			case MMU_OP_MAP: {
 				// If there's an existing page allocated, and we're not unmapping, then raise an error
 				if (MMU_TABLE_ADDRESS(result.table[i]) != 0) {
-					return EEXIST;
+					return -EEXIST;
 				}
 
 				switch (flags & MMU_FLAG_TYPE) {
@@ -230,7 +230,7 @@ int mmu_table_map(mmu_descriptor_t *root_table, virtual_address_t virtual_addr, 
 						break;
 					}
 					default: {
-						return EINVAL;
+						return -EINVAL;
 					}
 				}
 				break;
@@ -243,7 +243,7 @@ int mmu_table_map(mmu_descriptor_t *root_table, virtual_address_t virtual_addr, 
 				break;
 			}
 			default: {
-				return EINVAL;
+				return -EINVAL;
 			}
 		}
 
@@ -306,7 +306,7 @@ int mmu_table_copy(mmu_descriptor_t *dest_table, mmu_descriptor_t *src_table, vi
 
 			if (src_result.bits != dest_result.bits) {
 				log_debug("mmu_table_copy: source page size (%d) doesn't match destination page size (%d)\n", 1U << src_result.bits, 1U << dest_result.bits);
-				return EFAULT;
+				return -EFAULT;
 			}
 		}
 
@@ -347,7 +347,7 @@ int mmu_table_get_page(mmu_descriptor_t *root_table, virtual_address_t virtual_a
 
 	entry = MMU_TABLE_ADDRESS(table_result.table[TABLE_INDEX(virtual_addr, table_result.bits)]);
 	if (!entry && virtual_addr > (1U << table_result.bits)) {
-		return ENOENT;
+		return -ENOENT;
 	} else {
 		result->size = 1U << table_result.bits;
 		result->phys = entry;
@@ -369,7 +369,7 @@ int mmu_table_set_page(mmu_descriptor_t *root_table, virtual_address_t virtual_a
 
 	if (1U << result.bits != page_size) {
 		log_info("attempted to mmu_table_set_page on the wrong granuale size, expected %d but got %d\n", page_size, result.bits);
-		return EFAULT;
+		return -EFAULT;
 	}
 
 	i = TABLE_INDEX(virtual_addr, result.bits);

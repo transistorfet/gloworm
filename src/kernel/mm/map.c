@@ -85,7 +85,7 @@ int file_memory_ops_load_page_at(struct memory_segment *segment, virtual_address
 
 	page = page_alloc(PAGE_SIZE, PAGE_F_USER);
 	if (!page) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	zero_page(page);
 
@@ -120,7 +120,7 @@ int anonymous_memory_ops_load_page_at(__unused struct memory_segment *segment, _
 
 	page = page_alloc(PAGE_SIZE, PAGE_F_USER);
 	if (!page) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	zero_page(page);
 	*result = page;
@@ -138,7 +138,7 @@ static inline int memory_map_convert_copy_on_write(struct memory_map *map, virtu
 
 	page_copy = page_alloc(page_size, PAGE_F_USER);
 	if (!page_copy) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	memcpy((void *) page_copy, (void *) existing_page, page_size);
 
@@ -163,7 +163,7 @@ int memory_map_load_page_at(struct memory_map *map, virtual_address_t vaddr, cha
 
 	segment = memory_map_find(map, vaddr);
 	if (!segment) {
-		return ENOENT;
+		return -ENOENT;
 	}
 
 	if (segment->ops && segment->ops->load_page_at) {
@@ -174,12 +174,12 @@ int memory_map_load_page_at(struct memory_map *map, virtual_address_t vaddr, cha
 				return memory_map_convert_copy_on_write(map, page_address, result.phys, result.size);
 			} else {
 				log_error("attempting to read in data space a page that already exists\n");
-				return EEXIST;
+				return -EEXIST;
 			}
 		} else {
 			if (write_flag && !(segment->flags & SEG_WRITE)) {
 				log_error("attempting to write to a read-only segment %x to %x\n", segment->start, segment->end);
-				return EPERM;
+				return -EPERM;
 			}
 			error = segment->ops->load_page_at(segment, vaddr, &new_page);
 			if (error < 0) {
@@ -195,7 +195,7 @@ int memory_map_load_page_at(struct memory_map *map, virtual_address_t vaddr, cha
 		}
 		return 0;
 	} else {
-		return ENOENT;
+		return -ENOENT;
 	}
 }
 
@@ -237,7 +237,7 @@ int memory_map_load_pages_into_kvec(struct memory_map *map, struct kvec *kvec, i
 		start = 0;
 	}
 	// If we ran out of kvec entries before we reached the length, then return an error
-	return ENOMEM;
+	return -ENOMEM;
 }
 #endif
 
@@ -398,23 +398,23 @@ int memory_map_mmap(struct memory_map *map, uintptr_t start, size_t length, int 
 
 	// Check that the length is a multiple of the page size, or raise an error
 	if (align_remainder(length, PAGE_SIZE)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	// Check that the virtual address given is aligned to a page, and raise an error if it's not
 	if (align_remainder(start, PAGE_SIZE)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	// Check if the segment to be mapped will wrap around at the end of the address space, and
 	// raise an error if it will
 	if (start + length > 0 && start + length < start) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	segment = memory_map_insert_segment(map, start, length, flags);
 	if (!segment) {
-		error = ENOMEM;
+		error = -ENOMEM;
 		goto fail;
 	}
 
@@ -526,7 +526,7 @@ int memory_map_unmap(struct memory_map *map, uintptr_t start, size_t length)
 			//  The unmapped region is entirely within this segment, so we need to split it in two
 			new = memory_segment_alloc(end, cur->end, cur->flags);
 			if (!new) {
-				return ENOMEM;
+				return -ENOMEM;
 			}
 			#if defined(CONFIG_MMU)
 			new->ops = cur->ops;
@@ -575,7 +575,7 @@ int memory_map_copy_segment(struct memory_map *dest_map, struct memory_map *src_
 
 	segment = memory_map_insert_segment(dest_map, src_segment->start, src_segment-> end - src_segment->start, src_segment->flags);
 	if (!segment) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	segment->offset = src_segment->offset;
@@ -630,7 +630,7 @@ int memory_map_resize(struct memory_segment *segment, ssize_t diff)
 		if (adjacent && within_memory_segment_end(adjacent, new_addr)) {
 			// TODO should this be an error or should it move it?
 			if (!within_memory_segment_start(adjacent, new_addr)) {
-				return EFAULT;
+				return -EFAULT;
 			}
 			adjacent->end = new_addr;
 		}
@@ -641,7 +641,7 @@ int memory_map_resize(struct memory_segment *segment, ssize_t diff)
 		if (adjacent && within_memory_segment_start(adjacent, new_addr)) {
 			// TODO should this be an error or should it move it?
 			if (!within_or_at_memory_segment_end(adjacent, new_addr)) {
-				return EFAULT;
+				return -EFAULT;
 			}
 			adjacent->start = new_addr;
 		}
@@ -660,25 +660,25 @@ int memory_map_move_sbrk(struct memory_map *map, int diff)
 
 	stack = memory_segment_find_prev(memory_map_iter_last(map), map->sbrk);
 	if (!stack) {
-		return EFAULT;
+		return -EFAULT;
 	}
 
 	heap = memory_map_iter_prev(stack);
 	if (!heap) {
-		return EFAULT;
+		return -EFAULT;
 	}
 
 	if (map->sbrk != stack->start) {
-		return EFAULT;
+		return -EFAULT;
 	}
 
 	if (((ssize_t) (stack->end - stack->start)) + diff < 0) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	// Require an alignment to page size bytes
 	if (align_remainder((diff > 0 ? diff : -diff), PAGE_SIZE)) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	if (diff >= 0) {
@@ -710,7 +710,7 @@ int memory_map_move_sbrk(struct memory_map *map, int diff)
 int memory_map_insert_heap_stack(struct memory_map *map, uintptr_t heap_start, size_t stack_size)
 {
 	uintptr_t start;
-	int error = ENOMEM;
+	int error = -ENOMEM;
 	MEMORY_OBJECT_T *heap_object, *stack_object;
 
 	#if defined(CONFIG_MMU)
@@ -727,7 +727,7 @@ int memory_map_insert_heap_stack(struct memory_map *map, uintptr_t heap_start, s
 
 	region = memory_region_alloc_user_memory(stack_size, NULL);
 	if (!region) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	start = (uintptr_t) region->mem_start;

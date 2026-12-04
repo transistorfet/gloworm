@@ -138,7 +138,7 @@ int do_exec(const char __user *path, const char __user *const argv[], const char
 	string_array_copy(&envp_buffer, envp, FROM_USER);
 
 	error = load_binary(path, current_proc, &argv_buffer, &envp_buffer);
-	if (error == EKILL) {
+	if (error == -EKILL) {
 		// An error occurred past the point of no return.  The memory maps have been irrepairably damaged, so kill the process
 		log_error("Process terminated\n");
 		exit_proc(current_proc, -1);
@@ -158,7 +158,7 @@ pid_t do_waitpid(pid_t pid, int __user *status, __unused int options)
 
 	// Must be a valid pid, or -1 to wait for any process
 	if (pid <= 0 && pid != -1) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	// TODO should this wake up all parent procesess instead of just one?
@@ -230,7 +230,7 @@ int do_brk(void __user *addr)
 	// TODO fix the address translation??  Maybe this isn't needed
 	diff = (uintptr_t) addr - current_proc->map->sbrk;
 	if (current_proc->map->heap_start + diff >= (uintptr_t) arch_get_user_stackp(current_proc)) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	return memory_map_move_sbrk(current_proc->map, diff);
@@ -274,7 +274,7 @@ pid_t do_getpgid(pid_t pid)
 	struct process *proc = pid ? get_proc(pid) : current_proc;
 
 	if (!proc) {
-		return ESRCH;
+		return -ESRCH;
 	}
 	return proc->pgid;
 }
@@ -284,10 +284,10 @@ int do_setpgid(pid_t pid, pid_t pgid)
 	struct process *proc = pid ? get_proc(pid) : current_proc;
 
 	if (pgid < 0) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if (!proc || (proc != current_proc && proc->pid != current_proc->parent)) {
-		return ESRCH;
+		return -ESRCH;
 	}
 
 	if (pgid == 0) {
@@ -297,7 +297,7 @@ int do_setpgid(pid_t pid, pid_t pgid)
 
 		pg = get_proc(pgid);
 		if (!pg || pg->session != proc->session || proc->pid == proc->session) {
-			return EPERM;
+			return -EPERM;
 		}
 		proc->pgid = pgid;
 	}
@@ -309,7 +309,7 @@ pid_t do_getsid(pid_t pid)
 	struct process *proc = pid ? get_proc(pid) : current_proc;
 
 	if (!proc) {
-		return ESRCH;
+		return -ESRCH;
 	}
 	return current_proc->session;
 }
@@ -322,7 +322,7 @@ pid_t do_setsid(void)
 	proc_iter_start(&iter);
 	while ((proc = proc_iter_next(&iter))) {
 		if (proc != current_proc && proc->pgid == current_proc->pid) {
-			return EPERM;
+			return -EPERM;
 		}
 	}
 
@@ -340,7 +340,7 @@ int do_setuid(uid_t uid)
 {
 	// TODO this isn't entirely accurate according to the standards
 	if (current_proc->uid != SU_UID) {
-		return EPERM;
+		return -EPERM;
 	}
 	current_proc->uid = uid;
 	return 0;
@@ -363,7 +363,7 @@ int do_mount(const char __user *source, const char __user *target, struct mount_
 			}
 		}
 		if (!fsptr) {
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 	// Set the default file system if none was given
@@ -376,7 +376,7 @@ int do_mount(const char __user *source, const char __user *target, struct mount_
 		fsptr = &ext2_mount_ops;
 		#else
 		log_error("no filesystem type given, and no default enabled\n");
-		return ENOFS;
+		return -ENOFS;
 		#endif
 	}
 
@@ -384,7 +384,7 @@ int do_mount(const char __user *source, const char __user *target, struct mount_
 	COPY_USER_STRING(target, CONFIG_PATH_MAX);
 	COPY_USER_STRUCT(struct mount_opts, opts);
 	if (vfs_lookup(current_proc->cwd, source, VLOOKUP_NORMAL, current_proc->uid, &vnode)) {
-		return ENOENT;
+		return -ENOENT;
 	}
 	return vfs_mount(current_proc->cwd, target, vnode->rdev, fsptr, opts ? opts->mountflags : 0, current_proc->uid);
 }
@@ -395,7 +395,7 @@ int do_umount(const char __user *source)
 
 	COPY_USER_STRING(source, CONFIG_PATH_MAX);
 	if (vfs_lookup(current_proc->cwd, source, VLOOKUP_NORMAL, current_proc->uid, &vnode)) {
-		return ENOENT;
+		return -ENOENT;
 	}
 
 	return vfs_unmount(vnode->rdev, current_proc->uid);
@@ -498,7 +498,7 @@ int do_close(int fd)
 {
 	struct vfile *file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	// Close the file and set the file descriptor to NULL
@@ -513,7 +513,7 @@ ssize_t do_read(int fd, char __user *buf, size_t nbytes)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 	iovec_iter_init_user_buf(&iter, buf, nbytes);
 	return vfs_read(file, &iter);
@@ -527,7 +527,7 @@ ssize_t do_write(int fd, const char __user *buf, size_t nbytes)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 	iovec_iter_init_user_buf(&iter, (char *) buf, nbytes);
 	return vfs_write(file, &iter);
@@ -537,7 +537,7 @@ off_t do_lseek(int fd, off_t offset, int whence)
 {
 	struct vfile *file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 	return vfs_seek(file, offset, whence);
 }
@@ -549,7 +549,7 @@ int do_readdir(int fd, struct dirent __user *dir)
 
 	struct vfile *file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 	result = vfs_readdir(file, &dir_kernel);
 	if (result < 0) {
@@ -565,7 +565,7 @@ int do_ioctl(int fd, unsigned int request, void __user *argp)
 
 	struct vfile *file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 	iovec_iter_init_user_buf(&iter, argp, 256);
 	return vfs_ioctl(file, request, &iter, current_proc->uid);
@@ -588,7 +588,7 @@ int do_chdir(const char __user *path)
 	}
 
 	if (!S_ISDIR(vnode->mode)) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	current_proc->cwd = vfs_ref_vnode(vnode);
@@ -649,7 +649,7 @@ int do_fstat(int fd, struct stat __user *statbuf)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	kernel_statbuf.st_dev = 0;
@@ -679,7 +679,7 @@ int do_pipe(int pipefd[2])
 	struct vfile *file[2] = { NULL, NULL };
 
 	if (!pipefd) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	// Find two unused file descriptor slots in the current process's fd table (no need to free them until set_fd())
@@ -694,7 +694,7 @@ int do_pipe(int pipefd[2])
 	set_fd(current_proc->fd_table, kernel_pipefd[PIPE_WRITE_FD], NULL);
 
 	if (kernel_pipefd[PIPE_READ_FD] < 0 || kernel_pipefd[PIPE_WRITE_FD] < 0) {
-		return EMFILE;
+		return -EMFILE;
 	}
 
 	error = vfs_create_pipe(&file[PIPE_READ_FD], &file[PIPE_WRITE_FD]);
@@ -718,11 +718,11 @@ int do_dup2(int oldfd, int newfd)
 	fileptr = get_fd(current_proc->fd_table, oldfd);
 
 	if (!fileptr) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	if (newfd >= OPEN_MAX) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	exfileptr = get_fd(current_proc->fd_table, newfd);
@@ -748,7 +748,7 @@ int do_select(int nfds, fd_set __user *readfds, fd_set __user *writefds, fd_set 
 	int error;
 
 	if (nfds <= 0 || nfds > OPEN_MAX) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	extern int enter_select(struct process *proc, int max, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout);
@@ -814,7 +814,7 @@ time_t do_time(time_t __user *t)
 int do_stime(const time_t __user *t)
 {
 	if (current_proc->uid != SU_UID) {
-		return EPERM;
+		return -EPERM;
 	}
 	set_system_time(get_user_uintptr(t));
 	return 0;
@@ -854,7 +854,7 @@ int do_connect(int fd, const struct sockaddr __user *addr, socklen_t len)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	COPY_USER_STRUCT(struct sockaddr, addr);
 	return net_socket_connect(file, addr, len);
@@ -866,7 +866,7 @@ int do_bind(int fd, const struct sockaddr __user *addr, socklen_t len)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	COPY_USER_STRUCT(struct sockaddr, addr);
 	return net_socket_bind(file, addr, len);
@@ -878,7 +878,7 @@ int do_listen(int fd, int n)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	return net_socket_listen(file, n);
 }
@@ -894,7 +894,7 @@ int do_accept(int fd, struct sockaddr __user *addr, socklen_t __user *addr_len)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	newfd = find_unused_fd(current_proc->fd_table);
@@ -925,7 +925,7 @@ int do_shutdown(int fd, int how)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	return net_socket_shutdown(file, how);
 }
@@ -938,7 +938,7 @@ ssize_t do_send(int fd, const void __user *buf, size_t nbytes, int flags)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	iovec_iter_init_user_buf(&iter, (char *) buf, nbytes);
 	return net_socket_send(file, &iter, flags);
@@ -954,7 +954,7 @@ ssize_t do_sendto(int fd, const void __user *buf, size_t nbytes, int flags, int 
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	addr = (const struct sockaddr *) get_user_uintptr(&opts[0]);
@@ -987,7 +987,7 @@ ssize_t do_recv(int fd, void __user *buf, size_t nbytes, int flags)
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	iovec_iter_init_user_buf(&iter, (char *) buf, nbytes);
 	return net_socket_recv(file, &iter, flags);
@@ -1007,7 +1007,7 @@ ssize_t do_recvfrom(int fd, void __user *buf, size_t nbytes, int flags, int opts
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	addr = (struct sockaddr *) get_user_uintptr(&opts[0]);
@@ -1020,7 +1020,7 @@ ssize_t do_recvfrom(int fd, void __user *buf, size_t nbytes, int flags, int opts
 	if (addr_len) {
 		kernel_len = get_user_uintptr(addr_len);
 		if (kernel_len > 256) {
-			return EINVAL;
+			return -EINVAL;
 		}
 	}
 
@@ -1062,7 +1062,7 @@ int do_getsockopt(int fd, int level, int optname, void __user *optval, socklen_t
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	length = get_user_uintptr(optlen);
@@ -1086,7 +1086,7 @@ int do_setsockopt(int fd, int level, int optname, const void __user *optval, soc
 
 	file = get_fd(current_proc->fd_table, fd);
 	if (!file || !S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	memcpy_from_user(buffer, optval, optlen < 256 ? optlen : 256);
 	return net_socket_set_options(file, level, optname, buffer, optlen);

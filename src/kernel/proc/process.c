@@ -51,17 +51,17 @@ int new_proc(pid_t pid, uid_t uid, struct process **result)
 	}
 
 	if (num_processes >= MAX_PROCESSES) {
-		return EAGAIN;
+		return -EAGAIN;
 	}
 
 	slotnum = next_slotnum();
 	if (slotnum < 0) {
-		return EAGAIN;
+		return -EAGAIN;
 	}
 
 	proc = kzalloc(sizeof(struct process));
 	if (!proc) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	LOCK(saved_status);
@@ -127,7 +127,7 @@ int reset_proc(struct process *proc)
 
 		fd_table = alloc_fd_table();
 		if (!fd_table) {
-			return ENOMEM;
+			return -ENOMEM;
 		}
 		dup_fd_table(fd_table, proc->fd_table, 2);
 		free_fd_table(proc->fd_table);

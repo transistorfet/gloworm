@@ -54,19 +54,19 @@ int net_socket_create(int domain, int type, int protocol, uid_t uid, struct vfil
 
 	proto = net_get_protocol(domain, type, protocol);
 	if (!proto) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	vnode = kmalloc(sizeof(struct sock_vnode));
 	if (!vnode) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	vfs_init_vnode(&vnode->vn, &sock_vnode_ops, NULL, S_IFSOCK | 0600, 1, uid, 0, 0, 0, 0, 0, 0, 0);
 
 	*file = new_fileptr(&vnode->vn, 0);
 	if (!*file) {
 		kmfree(vnode);
-		return ENFILE;
+		return -ENFILE;
 	}
 
 	vnode->sock.domain = domain;
@@ -109,10 +109,10 @@ int net_socket_bind(struct vfile *file, const struct sockaddr *addr, socklen_t l
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!addr || addr->sa_family != sock->domain) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 	if (sock->ep) {
-		return EISCONN;
+		return -EISCONN;
 	}
 
 	return net_create_endpoint(sock->proto, sock, addr, len, &sock->ep);
@@ -132,11 +132,11 @@ int net_socket_connect(struct vfile *file, const struct sockaddr *addr, socklen_
 
 	if (!sock->ep->ops->connect) {
 		// TODO should you free the endpoint here?  It will still be freed when the socket is closed
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	result = sock->ep->ops->connect(sock->ep, addr, len);
-	if (result == EWOULDBLOCK) {
+	if (result == -EWOULDBLOCK) {
 		suspend_current_syscall(VFS_POLL_READ);
 		return 0;
 	}
@@ -148,10 +148,10 @@ int net_socket_listen(struct vfile *file, int n)
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->listen) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 	return sock->ep->ops->listen(sock->ep, n);
 }
@@ -165,14 +165,14 @@ int net_socket_accept(struct vfile *file, struct sockaddr *addr, socklen_t *addr
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->accept) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	error = sock->ep->ops->accept(sock->ep, addr, addr_len, &ep);
-	if (error == EWOULDBLOCK) {
+	if (error == -EWOULDBLOCK) {
 		// Set the result so that the fd is set to NULL on exit,
 		// since we're returning 0 here
 		*result = NULL;
@@ -200,10 +200,10 @@ int net_socket_shutdown(struct vfile *file, int how)
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (how != SHUT_RD && how != SHUT_WR && how != SHUT_RDWR) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if (!sock->ep->ops->shutdown) {
 		return 0;
@@ -215,7 +215,7 @@ int net_socket_shutdown(struct vfile *file, int how)
 ssize_t net_socket_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if (!S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	return net_socket_recv(file, iter, 0);
 }
@@ -223,7 +223,7 @@ ssize_t net_socket_read(struct vfile *file, struct iovec_iter *iter)
 ssize_t net_socket_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if (!S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	return net_socket_send(file, iter, 0);
 }
@@ -234,14 +234,14 @@ ssize_t net_socket_send(struct vfile *file, struct iovec_iter *iter, __unused in
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->send) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	result = sock->ep->ops->send(sock->ep, iter);
-	if (result == EWOULDBLOCK) {
+	if (result == -EWOULDBLOCK) {
 		suspend_current_syscall(VFS_POLL_WRITE);
 		return 0;
 	}
@@ -254,14 +254,14 @@ ssize_t net_socket_recv(struct vfile *file, struct iovec_iter *iter, __unused in
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->recv) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	result = sock->ep->ops->recv(sock->ep, iter);
-	if (result == EWOULDBLOCK) {
+	if (result == -EWOULDBLOCK) {
 		suspend_current_syscall(VFS_POLL_READ);
 		return 0;
 	}
@@ -274,7 +274,7 @@ ssize_t net_socket_sendto(struct vfile *file, struct iovec_iter *iter, __unused 
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (addr->sa_family != sock->domain) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	// If no endpoint is open, then create an ephemeral endpoint
@@ -286,7 +286,7 @@ ssize_t net_socket_sendto(struct vfile *file, struct iovec_iter *iter, __unused 
 	}
 
 	if (!sock->ep->ops->send_to) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	return sock->ep->ops->send_to(sock->ep, iter, addr, addr_len);
@@ -298,14 +298,14 @@ ssize_t net_socket_recvfrom(struct vfile *file, struct iovec_iter *iter, __unuse
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->recv_from) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 
 	result = sock->ep->ops->recv_from(sock->ep, iter, addr, addr_len);
-	if (result == EWOULDBLOCK) {
+	if (result == -EWOULDBLOCK) {
 		suspend_current_syscall(VFS_POLL_READ);
 		return 0;
 	}
@@ -325,7 +325,7 @@ int net_socket_ioctl(struct vfile *file, unsigned int request, struct iovec_iter
 	//struct socket *sock = SOCKET(file->vnode);
 
 	if (!S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 
 	switch (request) {
@@ -346,13 +346,13 @@ int net_socket_poll(struct vfile *file, int events)
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!S_ISSOCK(file->vnode->mode)) {
-		return EBADF;
+		return -EBADF;
 	}
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->poll) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 	return sock->ep->ops->poll(sock->ep, events);
 }
@@ -362,10 +362,10 @@ int net_socket_get_options(struct vfile *file, int level, int optname, void *opt
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->get_options) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 	return sock->ep->ops->get_options(sock->ep, level, optname, optval, optlen);
 }
@@ -375,10 +375,10 @@ int net_socket_set_options(struct vfile *file, int level, int optname, const voi
 	struct socket *sock = SOCKET(file->vnode);
 
 	if (!sock->ep) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 	if (!sock->ep->ops->set_options) {
-		return EAFNOSUPPORT;
+		return -EAFNOSUPPORT;
 	}
 	return sock->ep->ops->set_options(sock->ep, level, optname, optval, optlen);
 }

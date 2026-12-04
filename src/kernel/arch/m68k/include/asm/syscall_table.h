@@ -21,7 +21,7 @@ void test(void) { printk("It's a test!\n"); }
 
 static int __invalid_syscall(void)
 {
-	return EINVAL;
+	return -EINVAL;
 }
 
 void *syscall_table[SYSCALL_MAX] = {

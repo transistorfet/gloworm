@@ -31,10 +31,10 @@ int inet_resolve_address(const struct sockaddr *requested, socklen_t len, const 
 	// Validate the sockaddr and initialize the src address
 	if (requested_sin) {
 		if (len != sizeof(struct sockaddr_in)) {
-			return EINVAL;
+			return -EINVAL;
 		}
 		if (requested_sin->sin_addr.s_addr != INADDR_ANY && requested_sin->sin_addr.s_addr != actual_sin->sin_addr.s_addr) {
-			return EINVAL;
+			return -EINVAL;
 		}
 		ipv4->addr = requested_sin->sin_addr.s_addr;
 		ipv4->port = requested_sin->sin_port;

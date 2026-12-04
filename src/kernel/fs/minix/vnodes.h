@@ -51,7 +51,7 @@ static int load_vnode(struct mount *mp, minix_inode_t ino, struct vnode **result
 	//entry = _find_free_entry();
 	vnode = kmalloc(sizeof(struct minix_vnode));
 	if (!vnode) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	//printk("L:%x;%d;%d\n", vnode, mp->dev, ino);

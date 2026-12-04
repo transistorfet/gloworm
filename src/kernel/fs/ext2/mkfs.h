@@ -114,7 +114,7 @@ static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 
 		if (groups[group].inode_table + inode_table_blocks > super.super.total_blocks) {
 			log_error("last block group is too small\n");
-			error = ENOSPC;
+			error = -ENOSPC;
 			goto fail;
 		}
 

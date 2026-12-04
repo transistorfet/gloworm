@@ -80,7 +80,7 @@ int arch_init_task_info(struct process *proc)
 	if (!proc->task_info.kernel_stack_start) {
 		proc->task_info.kernel_stack_start = (char *) page_alloc(KERNEL_STACK_SIZE, PAGE_F_USER);
 		if (!proc->task_info.kernel_stack_start) {
-			return ENOMEM;
+			return -ENOMEM;
 		}
 	}
 	proc->task_info.ksp = proc->task_info.kernel_stack_start + KERNEL_STACK_SIZE;
@@ -166,7 +166,7 @@ int arch_clone_task_info(struct process *parent_proc, struct process *proc, char
 
 		user_sp = (char *) proc->map->stack_end - (parent_proc->map->stack_end - (uintptr_t) arch_get_user_stackp(parent_proc));
 		if (!user_sp) {
-			return EFAULT;
+			return -EFAULT;
 		}
 	} else {
 		#if !defined(CONFIG_M68K_USER_MODE)
@@ -209,7 +209,7 @@ int arch_add_signal_context(struct process *proc, int signum)
 		restorer = _user_sigreturn;
 		#else
 		log_error("attempted to call a signal handler with no restorer\n");
-		error = EINVAL;
+		error = -EINVAL;
 		goto fail;
 		#endif
 	}

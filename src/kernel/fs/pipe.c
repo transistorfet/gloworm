@@ -61,7 +61,7 @@ int vfs_create_pipe(struct vfile **rfile, struct vfile **wfile)
 
 	vnode = kmalloc(sizeof(struct pipe_vnode));
 	if (!vnode) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	// TODO replace uid and gid with valid values based on current proc?
 	vfs_init_vnode(vnode, &pipe_vnode_ops, NULL, 0600, 1, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -74,13 +74,13 @@ int vfs_create_pipe(struct vfile **rfile, struct vfile **wfile)
 	*rfile = new_fileptr(vnode, 0);
 	if (!*rfile) {
 		kmfree(vnode);
-		return ENFILE;
+		return -ENFILE;
 	}
 	*wfile = new_fileptr(vnode, 0);
 	if (!*wfile) {
 		kmfree(vnode);
 		free_fileptr(*rfile);
-		return ENFILE;
+		return -ENFILE;
 	}
 
 	// TODO file pointers don't have flags atm...
@@ -112,7 +112,7 @@ ssize_t pipe_read(struct vfile *file, struct iovec_iter *iter)
 	register char *buffer = vnode_data->buffer;
 
 	if (!buffer) {
-		return EIO;
+		return -EIO;
 	}
 
 	// TODO Do you also need to add a check for a broken pipe here too?
@@ -148,7 +148,7 @@ ssize_t pipe_write(struct vfile *file, struct iovec_iter *iter)
 	register char *buffer = vnode_data->buffer;
 
 	if (!buffer) {
-		return EIO;
+		return -EIO;
 	}
 
 	// TODO you need to detect a broken pipe and raise SIGPIPE

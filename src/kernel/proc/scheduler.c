@@ -197,7 +197,7 @@ void cancel_syscall(struct process *proc)
 		proc->state = PS_RUNNING;
 	}
 	proc->bits &= ~((uint16_t) PB_BLOCK_CONDITIONS);
-	set_proc_return_value(proc, EINTR);
+	set_proc_return_value(proc, -EINTR);
 	proc->bits |= PB_DONT_SET_RETURN_VAL;
 	UNLOCK(saved_status);
 }

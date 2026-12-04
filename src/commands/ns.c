@@ -31,7 +31,7 @@ int MAIN(command_ns)(int argc, char **argv)
 	// TODO this is only needed if compiled into shell, so remove it
 	optind = 1;
 
-	while ((opt = getopt(argc, argv, "ulv")) != EOF) {
+	while ((opt = getopt(argc, argv, "ulv")) != -EOF) {
 		switch (opt) {
 			case '?':
 				puts(usage);
@@ -123,7 +123,7 @@ int client_loop(int sockfd, int f_udp, char *address, int port, int f_verbose)
 	while (1) {
 		nbytes = read(STDIN_FILENO, buffer, MAX_INPUT);
 		if (nbytes < 0) {
-			if (nbytes != EINTR) {
+			if (nbytes != -EINTR) {
 				printf("Error reading: %d\n", nbytes);
 			}
 			break;
@@ -195,7 +195,7 @@ int listen_loop(int sockfd, int f_udp, int port, int f_verbose)
 		}
 
 		if (nbytes <= 0) {
-			if (nbytes != 0 && nbytes != EINTR) {
+			if (nbytes != 0 && nbytes != -EINTR) {
 				printf("Error receiving: %d\n", nbytes);
 			}
 			return -1;

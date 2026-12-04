@@ -125,7 +125,7 @@ int launch_user_task_in_kernel(struct process *proc, void (*entry)(), const char
 /// kernel threads and user processes are cloned from.`
 struct process *create_idle_thread(void)
 {
-	int error = ENOMEM;
+	int error = -ENOMEM;
 	struct process *proc;
 	const char *argv[2] = { "[idle]", NULL }, *envp[1] = { NULL };
 
@@ -167,7 +167,7 @@ fail:
 /// Currently the only kernel thread is the idle task.
 struct process *clone_kernel_thread(int (*thread_start)(), const char *const argv[], const char *const envp[])
 {
-	int error = ENOMEM;
+	int error = -ENOMEM;
 	struct process *proc;
 	struct clone_args args;
 

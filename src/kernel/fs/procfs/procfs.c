@@ -122,12 +122,12 @@ int procfs_lookup(struct vnode *vnode, const char *filename, struct vnode **resu
 
 			proc = get_proc(pid);
 			if (!proc) {
-				return ENOENT;
+				return -ENOENT;
 			}
 		} else {
 			filenum = _find_filenum_by_name(root_files, filename);
 			if (filenum < 0) {
-				return ENOENT;
+				return -ENOENT;
 			}
 		}
 	} else if (PROCFS_DATA(vnode).filenum == PFN_PROCDIR) {
@@ -135,10 +135,10 @@ int procfs_lookup(struct vnode *vnode, const char *filename, struct vnode **resu
 
 		filenum = _find_filenum_by_name(proc_files, filename);
 		if (filenum < 0) {
-			return ENOENT;
+			return -ENOENT;
 		}
 	} else {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	if (*result) {
@@ -181,7 +181,7 @@ ssize_t procfs_read(struct vfile *file, struct iovec_iter *iter)
 
 	proc = get_proc(PROCFS_DATA(file->vnode).pid);
 	if (PROCFS_DATA(file->vnode).pid != 0 && !proc) {
-		return ENOENT;
+		return -ENOENT;
 	}
 
 	entry = _get_entry_by_num(proc_files, PROCFS_DATA(file->vnode).filenum);
@@ -230,7 +230,7 @@ int procfs_readdir(struct vfile *file, struct dirent *dir)
 	struct procfs_position *position = PROCFS_POSITION(file->position);
 
 	if (!S_ISDIR(file->vnode->mode)) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	if (PROCFS_DATA(file->vnode).filenum == PFN_ROOTDIR) {
@@ -258,7 +258,7 @@ int procfs_readdir(struct vfile *file, struct dirent *dir)
 		dir->d_name[NAME_MAX - 1] = '\0';
 		file->position += 1;
 	} else {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 	return 1;
 }
@@ -274,7 +274,7 @@ static procfs_filenum_t _find_filenum_by_name(struct procfs_dir_entry *entries, 
 			return filenum;
 		}
 	}
-	return ENOENT;
+	return -ENOENT;
 }
 
 static struct procfs_dir_entry *_get_entry_by_num(struct procfs_dir_entry *entries, procfs_filenum_t filenum)

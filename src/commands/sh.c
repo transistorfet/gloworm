@@ -562,7 +562,7 @@ int read_input(int fin, char *buffer, int max)
 				}
 				return 0;
 			} else if (count < 0) {
-				if (count != EINTR) {
+				if (count != -EINTR) {
 					printf("Error: %d\n", count);
 				}
 				return -1;

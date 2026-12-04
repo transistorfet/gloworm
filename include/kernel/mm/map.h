@@ -258,7 +258,7 @@ static inline int memory_map_validate_address_range(struct memory_map *map, uint
 	cur = memory_segment_find_next(memory_map_iter_first(map), address);
 	while (cur) {
 		if (within_memory_segment_start(cur, address)) {
-			return EFAULT;
+			return -EFAULT;
 		}
 
 		if (within_memory_segment_end(cur, address + length)) {
@@ -269,7 +269,7 @@ static inline int memory_map_validate_address_range(struct memory_map *map, uint
 		length -= cur->end - cur->start;
 		cur = memory_map_iter_next(cur);
 	}
-	return EFAULT;
+	return -EFAULT;
 
 	#else
 

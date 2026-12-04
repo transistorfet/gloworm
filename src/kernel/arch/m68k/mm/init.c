@@ -17,7 +17,7 @@ int arch_init_mm(void)
 	int error;
 	kernel_memory_map = memory_map_alloc();
 	if (!kernel_memory_map) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	// Initialize the top-level kernel page table to map directly to real memory

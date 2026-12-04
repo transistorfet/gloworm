@@ -29,7 +29,7 @@
 #else
 static int ext2_mkfs(device_t dev, const struct mkfs_options *opts)
 {
-	return ENOENT;
+	return -ENOENT;
 }
 #endif
 
@@ -120,7 +120,7 @@ int ext2_create(struct vnode *vnode, const char *filename, mode_t mode, uid_t ui
 	struct vnode *newnode = NULL;
 
 	if (strlen(filename) > EXT2_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
@@ -167,7 +167,7 @@ int ext2_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t 
 	struct ext2_dirent *dir;
 
 	if (strlen(filename) > EXT2_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	// The dirent wont be 'in use' until we set the vnode reference
@@ -198,7 +198,7 @@ int ext2_lookup(struct vnode *vnode, const char *filename, struct vnode **result
 	struct ext2_dirent *entry;
 
 	if (strlen(filename) > EXT2_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	error = dir_find_entry_by_name(vnode, filename, EXT2_AF_LOOKUP_BLOCK, &buf, &entry);
@@ -221,7 +221,7 @@ int ext2_link(struct vnode *oldvnode, struct vnode *newparent, const char *filen
 	struct ext2_dirent *dir;
 
 	if (strlen(filename) > EXT2_MAX_FILENAME) {
-		return ENAMETOOLONG;
+		return -ENAMETOOLONG;
 	}
 
 	error = dir_alloc_entry(newparent, filename, &buf, &dir);
@@ -242,7 +242,7 @@ int ext2_unlink(struct vnode *parent, struct vnode *vnode, const char *filename)
 	int error;
 
 	if (S_ISDIR(vnode->mode) && !dir_is_empty(vnode)) {
-		return ENOTEMPTY;
+		return -ENOTEMPTY;
 	}
 
 	error = dir_free_entry(parent, vnode, filename);
@@ -296,7 +296,7 @@ int ext2_rename(struct vnode *vnode, struct vnode *oldparent, const char *oldnam
 int ext2_truncate(struct vnode *vnode)
 {
 	if (S_ISDIR(vnode->mode)) {
-		return EISDIR;
+		return -EISDIR;
 	}
 	block_free_all(vnode);
 	vnode->size = 0;
@@ -336,7 +336,7 @@ int ext2_close(__unused struct vfile *file)
 ssize_t ext2_read(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
-		return EISDIR;
+		return -EISDIR;
 	}
 
 	int error = 0;
@@ -393,7 +393,7 @@ ssize_t ext2_read(struct vfile *file, struct iovec_iter *iter)
 ssize_t ext2_write(struct vfile *file, struct iovec_iter *iter)
 {
 	if (S_ISDIR(file->vnode->mode)) {
-		return EISDIR;
+		return -EISDIR;
 	}
 
 	int error = 0;
@@ -454,7 +454,7 @@ ssize_t ext2_write(struct vfile *file, struct iovec_iter *iter)
 
 int ext2_ioctl(__unused struct vfile *file, __unused unsigned int request, __unused struct iovec_iter *iter, __unused uid_t uid)
 {
-	return EINVAL;
+	return -EINVAL;
 }
 
 off_t ext2_seek(__unused struct vfile *file, __unused off_t position, __unused int whence)
@@ -471,7 +471,7 @@ off_t ext2_seek(__unused struct vfile *file, __unused off_t position, __unused i
 			position = vnode->size + position;
 			break;
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 
 	// TODO this is a hack for now so I don't have to deal with gaps in files
@@ -497,7 +497,7 @@ int ext2_readdir(struct vfile *file, struct dirent *dir)
 	const int log_block_size = EXT2_SUPER(vnode->mp->super)->log_block_size;
 
 	if (!S_ISDIR(vnode->mode)) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	znum = file->position >> log_block_size;

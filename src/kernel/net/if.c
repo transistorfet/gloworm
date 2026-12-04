@@ -90,12 +90,12 @@ int net_if_ioctl(int request, struct ifreq *ifreq, uid_t uid)
 	struct if_device *ifdev;
 
 	if (_IO_TYPE(request) != 'I' || _IO_PARAM(request) != sizeof(struct ifreq)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	ifdev = net_if_find(ifreq->ifr_name, NULL);
 	if (!ifdev) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	switch (request) {
@@ -104,7 +104,7 @@ int net_if_ioctl(int request, struct ifreq *ifreq, uid_t uid)
 			break;
 		case SIOCSIFFLAGS:
 			if (uid != SU_UID) {
-				return EPERM;
+				return -EPERM;
 			}
 			return net_if_change_state(ifdev, ifreq->ifr_flags);
 		case SIOCGIFADDR:
@@ -112,7 +112,7 @@ int net_if_ioctl(int request, struct ifreq *ifreq, uid_t uid)
 			break;
 		case SIOCSIFADDR:
 			if (uid != SU_UID) {
-				return EPERM;
+				return -EPERM;
 			}
 			memcpy(&ifdev->address, &ifreq->ifr_addr, sizeof(struct sockaddr_storage));
 			break;

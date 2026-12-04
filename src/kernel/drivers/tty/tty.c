@@ -218,7 +218,7 @@ int tty_init(void)
 int tty_open(devminor_t minor, int mode)
 {
 	if (minor >= TTY_DEVICE_NUM) {
-		return ENODEV;
+		return -ENODEV;
 	}
 	// TODO you need to notify the serial driver to request the tty bottom half run after any input
 	if (tty_devices[minor].opens++ == 0) {
@@ -230,10 +230,10 @@ int tty_open(devminor_t minor, int mode)
 int tty_close(devminor_t minor)
 {
 	if (minor >= TTY_DEVICE_NUM) {
-		return ENODEV;
+		return -ENODEV;
 	}
 	if (tty_devices[minor].opens == 0) {
-		return EBADF;
+		return -EBADF;
 	}
 	if (--tty_devices[minor].opens == 0) {
 		return dev_close(tty_devices[minor].rdev);
@@ -246,7 +246,7 @@ ssize_t tty_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 	size_t size;
 
 	if (minor >= TTY_DEVICE_NUM) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	// If an error occurred when buffering the data, then return it and clear the error
@@ -324,7 +324,7 @@ ssize_t tty_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
 	int written;
 
 	if (minor >= TTY_DEVICE_NUM) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	if (!(tty_devices[minor].tio.c_oflag & OPOST)) {
@@ -364,7 +364,7 @@ int tty_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *iter, u
 	short saved_status;
 
 	if (minor >= TTY_DEVICE_NUM) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	switch (request) {

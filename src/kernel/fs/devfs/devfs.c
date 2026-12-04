@@ -68,19 +68,19 @@ int devfs_mknod(struct vnode *vnode, const char *filename, mode_t mode, device_t
 
 	// Only support a single level of vnodes below the root vnode
 	if (vnode != devfs_root) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	// TODO check for name conflict
 
 	dir = _new_dirent();
 	if (!dir) {
-		return ENOSPC;
+		return -ENOSPC;
 	}
 
 	newnode = _new_vnode(dev, mode, &devfs_vnode_ops);
 	if (!newnode) {
-		return EMFILE;
+		return -EMFILE;
 	}
 
 	dir->vnode = newnode;
@@ -97,12 +97,12 @@ int devfs_lookup(struct vnode *vnode, const char *filename, struct vnode **resul
 {
 	// If a valid pointer isn't provided, return invalid argument
 	if (!result) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	// Only support a single level of vnodes below the root vnode
 	if (vnode != devfs_root) {
-		return ENOTDIR;
+		return -ENOTDIR;
 	}
 
 	for (short i = 0; i < DEVFS_DIRENT_MAX; i++) {
@@ -114,7 +114,7 @@ int devfs_lookup(struct vnode *vnode, const char *filename, struct vnode **resul
 			return 0;
 		}
 	}
-	return ENOENT;
+	return -ENOENT;
 }
 
 int devfs_release(__unused struct vnode *vnode)

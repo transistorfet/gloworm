@@ -37,7 +37,7 @@ static inline int read_superblock(device_t dev, char *buffer)
 	iovec_iter_init_simple_kvec(&iter, &kvec, buffer, MINIX_SUPERBLOCK_SIZE);
 	size = dev_read(dev, MINIX_V1_SUPER_ZONE * MINIX_V1_ZONE_SIZE, &iter);
 	if (size != 512) {
-		return EIO;
+		return -EIO;
 	}
 	return 0;
 }
@@ -57,7 +57,7 @@ static int load_superblock(struct mount *mp)
 
 	if (le16toh(super_v1->magic) != MINIX_MAGIC) {
 		log_error("%s: error reading magic, expected %x but got %x\n", mp->ops->fstype, MINIX_MAGIC, le16toh(super_v1->magic));
-		return EBADMAGIC;
+		return -EBADMAGIC;
 	}
 
 	super = kmalloc(sizeof(struct minix_super));

@@ -86,7 +86,7 @@ int clone_process_memory(struct process *parent_proc, struct process *proc, int 
 
 		proc->fd_table = alloc_fd_table();
 		if (!proc->fd_table) {
-			return ENOMEM;
+			return -ENOMEM;
 		}
 		dup_fd_table(proc->fd_table, parent_proc->fd_table, 0);
 	}
@@ -115,7 +115,7 @@ static inline int duplicate_memory_map(struct process *parent_proc, struct proce
 
 	new_map = memory_map_alloc();
 	if (!new_map) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	for (cur = memory_map_iter_first(parent_proc->map); cur; cur = memory_map_iter_next(cur)) {

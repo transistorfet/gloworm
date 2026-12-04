@@ -71,7 +71,7 @@ static inline int read_superblock(device_t dev, char *buffer)
 	iovec_iter_init_simple_kvec(&iter, &kvec, buffer, EXT2_SUPERBLOCK_SIZE);
 	size = dev_read(dev, EXT2_FIRST_SUPERBLOCK_BYTE_OFFSET, &iter);
 	if (size != 512) {
-		return EIO;
+		return -EIO;
 	}
 	return 0;
 }
@@ -91,7 +91,7 @@ static int load_superblock(struct mount *mp)
 
 	if (le16toh(super_on_disk->magic) != EXT2_MAGIC) {
 		log_error("%s: error reading magic, expected %x but got %x\n", mp->ops->fstype, EXT2_MAGIC, le16toh(super_on_disk->magic));
-		return EBADMAGIC;
+		return -EBADMAGIC;
 	}
 
 	const int total_blocks = le32toh(super_on_disk->total_blocks);
@@ -173,7 +173,7 @@ fail:
 	if (super) {
 		kmfree(super);
 	}
-	return EINVAL;
+	return -EINVAL;
 }
 
 static void free_superblock(struct ext2_super *super)

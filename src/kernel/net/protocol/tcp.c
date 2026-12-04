@@ -190,12 +190,12 @@ int tcp_create_endpoint(struct protocol *proto, struct socket *sock, const struc
 
 	// Make sure the address and port aren't already in use
 	if (tcp_lookup_endpoint(proto, &src, NULL)) {
-		return EADDRINUSE;
+		return -EADDRINUSE;
 	}
 
 	tep = tcp_alloc_endpoint(proto, sock, ifdev, &src, NULL);
 	if (!tep) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 	*result = (struct endpoint *) tep;
 
@@ -238,7 +238,7 @@ int tcp_endpoint_listen(struct endpoint *ep, int queue)
 	struct tcp_endpoint *tep = TCP_ENDPOINT(ep);
 
 	if (tep->state != TS_CLOSED) {
-		return EISCONN;
+		return -EISCONN;
 	}
 
 	tep->listen_queue_max = queue < 10 ? queue : 10;
@@ -253,12 +253,12 @@ int tcp_endpoint_accept(struct endpoint *ep, struct sockaddr *sockaddr, socklen_
 	struct tcp_endpoint *tep = TCP_ENDPOINT(ep);
 
 	if (tep->state != TS_LISTEN) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	pack = _queue_head(&tep->recv_queue);
 	if (!pack) {
-		return EWOULDBLOCK;
+		return -EWOULDBLOCK;
 	}
 
 	_queue_remove(&tep->recv_queue, &pack->node);
@@ -282,7 +282,7 @@ int tcp_endpoint_connect(struct endpoint *ep, const struct sockaddr *sockaddr, s
 	struct sockaddr_in *addr = (struct sockaddr_in *) sockaddr;
 
 	if (!sockaddr || len < sizeof(struct sockaddr_in)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 
 	if (tep->state == TS_ESTABLISHED && tep->connect_return != 0) {
@@ -290,7 +290,7 @@ int tcp_endpoint_connect(struct endpoint *ep, const struct sockaddr *sockaddr, s
 	}
 
 	if (tep->state != TS_CLOSED) {
-		return EISCONN;
+		return -EISCONN;
 	}
 
 	tep->remote.addr = addr->sin_addr.s_addr;
@@ -301,7 +301,7 @@ int tcp_endpoint_connect(struct endpoint *ep, const struct sockaddr *sockaddr, s
 	tcp_send_packet(tep, SYN, 0, 1);
 	tep->state = TS_SYN_SENT;
 
-	return EWOULDBLOCK;
+	return -EWOULDBLOCK;
 }
 
 int tcp_endpoint_shutdown(struct endpoint *ep, __unused int how)
@@ -329,11 +329,11 @@ int tcp_endpoint_send(struct endpoint *ep, struct iovec_iter *iter)
 	struct tcp_endpoint *tep = TCP_ENDPOINT(ep);
 
 	if (!(tep->remote.port)) {
-		return ENOTCONN;
+		return -ENOTCONN;
 	}
 
 	if (tep->state != TS_ESTABLISHED || (size_t) _buf_free_space(tep->tx) < iovec_iter_remaining(iter)) {
-		return EWOULDBLOCK;
+		return -EWOULDBLOCK;
 	}
 
 	nbytes = _buf_put_iter(tep->tx, iter);
@@ -353,15 +353,15 @@ int tcp_endpoint_recv(struct endpoint *ep, struct iovec_iter *iter)
 		return 0;
 	}
 	if (tep->state == TS_LISTEN) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if (tep->state == TS_SYN_SENT || tep->state == TS_SYN_RECV) {
-		return EWOULDBLOCK;
+		return -EWOULDBLOCK;
 	}
 
 	nbytes = _buf_get_iter(tep->rx, iter);
 	if (nbytes == 0 && !tep->fin_recv) {
-		return EWOULDBLOCK;
+		return -EWOULDBLOCK;
 	}
 	return nbytes;
 }
@@ -371,20 +371,20 @@ int tcp_endpoint_get_options(struct endpoint *ep, __unused int level, int optnam
 	switch (optname) {
 		case SO_GETSOCKNAME: {
 			if (!TCP_ENDPOINT(ep)->local.addr) {
-				return ENOTCONN;
+				return -ENOTCONN;
 			}
 			inet_load_sockaddr((struct sockaddr *) optval, optlen, &TCP_ENDPOINT(ep)->local);
 			return 0;
 		}
 		case SO_GETPEERNAME: {
 			if (!TCP_ENDPOINT(ep)->remote.addr) {
-				return ENOTCONN;
+				return -ENOTCONN;
 			}
 			inet_load_sockaddr((struct sockaddr *) optval, optlen, &TCP_ENDPOINT(ep)->remote);
 			return 0;
 		}
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 }
 
@@ -392,7 +392,7 @@ int tcp_endpoint_set_options(__unused struct endpoint *ep, __unused int level, i
 {
 	switch (optname) {
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 }
 
@@ -477,7 +477,7 @@ static int tcp_create_client_endpoint(__unused struct tcp_endpoint *tep, struct 
 
 	client_ep = tcp_alloc_endpoint(tep->ep.proto, NULL, pack->ifdev, &tep->local, &custom->src);
 	if (!client_ep) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	client_ep->state = TS_SYN_RECV;

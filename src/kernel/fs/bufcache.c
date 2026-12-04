@@ -100,12 +100,12 @@ static int _load_block(struct bufcache *cache, block_t num, struct buf **result)
 	// TODO why is this here?
 	if (!cache->dev) {
 		log_error("bufcache: device is set to %s%d\n", get_driver_name(cache->dev), DEVMINOR(cache->dev));
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	entry = _find_free_entry(cache);
 	if (!entry) {
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	entry->refcount = 1;

@@ -24,7 +24,7 @@ static int alloc_inode(struct mount *mp, mode_t mode, uid_t uid, gid_t gid, devi
 	super = MINIX_SUPER(mp->super);
 	error = bit_alloc(&mp->bufcache, MINIX_V1_INODE_BITMAP_START, super->super_v1.imap_blocks, &inode_num);
 	if (!inode_num) {
-		return ENOSPC;
+		return -ENOSPC;
 	}
 
 	short inode_offset = (inode_num - 1) & (MINIX_V1_INODES_PER_ZONE - 1);

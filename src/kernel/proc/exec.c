@@ -20,7 +20,7 @@ static int copy_exec_args(struct memory_map *map, virtual_address_t address_offs
 	position = iovec_iter_get_position(iter);
 	if (position < envp->used + argv->used + sizeof(char **) * 2 + sizeof(int)) {
 		log_info("not enough stack space allocated for exec() arguments");
-		return ENOMEM;
+		return -ENOMEM;
 	}
 
 	if (envp) {

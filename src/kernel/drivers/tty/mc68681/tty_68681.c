@@ -640,13 +640,13 @@ int tty_68681_open(devminor_t minor, int mode)
 	struct serial_channel *channel = from_minor_dev(minor);
 
 	if (!channel) {
-		return ENODEV;
+		return -ENODEV;
 	}
 	if (!mode) {
-		return EBUSY;
+		return -EBUSY;
 	}
 	if (channel->opens != 0 && ((channel->open_mode & O_EXCL) || (mode & O_EXCL))) {
-		return EBUSY;
+		return -EBUSY;
 	}
 	channel->opens++;
 	channel->open_mode = mode;
@@ -658,7 +658,7 @@ int tty_68681_close(devminor_t minor)
 	struct serial_channel *channel = from_minor_dev(minor);
 
 	if (!channel) {
-		return ENODEV;
+		return -ENODEV;
 	}
 	channel->opens--;
 	channel->open_mode = 0;
@@ -672,11 +672,11 @@ ssize_t tty_68681_read(devminor_t minor, __unused off_t offset, struct iovec_ite
 	struct serial_channel *channel = from_minor_dev(minor);
 
 	if (!channel) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	if (channel->error) {
-		return EIO;
+		return -EIO;
 	}
 
 	for (; remain > 0; remain--) {
@@ -699,7 +699,7 @@ ssize_t tty_68681_write(devminor_t minor, __unused off_t offset, struct iovec_it
 	struct serial_channel *channel = from_minor_dev(minor);
 
 	if (!channel) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	// TODO with this method, each write's size must always be smaller than buffer size
@@ -721,7 +721,7 @@ int tty_68681_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *i
 	struct serial_channel *channel = from_minor_dev(minor);
 
 	if (!channel) {
-		return ENODEV;
+		return -ENODEV;
 	}
 
 	switch (request) {
@@ -738,7 +738,7 @@ int tty_68681_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *i
 		default:
 			break;
 	}
-	return EINVAL;
+	return -EINVAL;
 }
 
 int tty_68681_poll(devminor_t minor, int events)

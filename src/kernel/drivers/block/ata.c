@@ -300,7 +300,7 @@ int ata_init(void)
 int ata_open(devminor_t minor, __unused int access)
 {
 	if (!ata_get_device(minor)) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	return 0;
 }
@@ -308,7 +308,7 @@ int ata_open(devminor_t minor, __unused int access)
 int ata_close(devminor_t minor)
 {
 	if (!ata_get_device(minor)) {
-		return ENXIO;
+		return -ENXIO;
 	}
 	return 0;
 }
@@ -322,11 +322,11 @@ ssize_t ata_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 	device = ata_get_device(minor);
 	size = iovec_iter_remaining(iter);
 	if (!device) {
-		return ENXIO;
+		return -ENXIO;
 	}
 
 	if ((size_t) offset > (device->size << 9)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if ((size_t) offset + size > (device->size << 9)) {
 		size = (device->size << 9) - (size_t) offset;
@@ -349,11 +349,11 @@ ssize_t ata_write(devminor_t minor, off_t offset, struct iovec_iter *iter)
 	device = ata_get_device(minor);
 	size = iovec_iter_remaining(iter);
 	if (!device) {
-		return ENXIO;
+		return -ENXIO;
 	}
 
 	if ((size_t) offset > (device->size << 9)) {
-		return EINVAL;
+		return -EINVAL;
 	}
 	if ((size_t) offset + size > (device->size << 9)) {
 		size = (device->size << 9) - (size_t) offset;
@@ -371,9 +371,9 @@ int ata_ioctl(devminor_t minor, __unused unsigned int request, __unused struct i
 {
 	struct partition *device = ata_get_device(minor);
 	if (!device) {
-		return ENXIO;
+		return -ENXIO;
 	}
-	return EINVAL;
+	return -EINVAL;
 }
 
 int ata_poll(__unused devminor_t minor, int events)
@@ -386,7 +386,7 @@ off_t ata_seek(devminor_t minor, off_t position, int whence, off_t offset)
 {
 	struct partition *device = ata_get_device(minor);
 	if (!device) {
-		return ENXIO;
+		return -ENXIO;
 	}
 
 	switch (whence) {
@@ -399,7 +399,7 @@ off_t ata_seek(devminor_t minor, off_t position, int whence, off_t offset)
 			position = device->size + position;
 			break;
 		default:
-			return EINVAL;
+			return -EINVAL;
 	}
 
 	if (position > (off_t) device->size) {

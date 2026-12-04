@@ -37,7 +37,7 @@ static int ext2_alloc_block(struct mount *mp, ext2_block_t *result)
 		}
 	}
 	if (group >= super->num_groups) {
-		return ENOSPC;
+		return -ENOSPC;
 	}
 
 	error = bit_alloc(&mp->bufcache, super->groups[group].block_bitmap, &bit);
@@ -118,7 +118,7 @@ static ext2_found_t block_lookup(struct vnode *vnode, ext2_block_t znum, char cr
 
 	ntiers = block_calculate_tier(tiers, znum, EXT2_SUPER(vnode->mp->super)->log_blocknums_per_block);
 	if (ntiers <= 0) {
-		return EFBIG;
+		return -EFBIG;
 	}
 
 	for (short tier = 0; tier < ntiers; tier++) {

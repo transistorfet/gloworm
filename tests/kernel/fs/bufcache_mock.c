@@ -41,7 +41,7 @@ int get_buf(__unused struct bufcache *cache, block_t num, struct buf **result)
 {
 	if (num > MAX_TEST_BUFS) {
 		log_error("error: invalid block number %d\n", num);
-		return EAGAIN;
+		return -EAGAIN;
 	}
 
 	mock_bufs[num].refcount += 1;
