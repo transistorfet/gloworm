@@ -1,0 +1,12 @@
+
+#ifndef _KERNEL_DRIVERS_SPECIAL_H
+#define _KERNEL_DRIVERS_SPECIAL_H
+
+#include <kernel/drivers.h>
+
+#define DEVMINOR_PROCFS		1
+
+#define PROCFS_DEV		DEVNUM(DEVMAJOR_SPECIAL, DEVMINOR_PROCFS)
+
+#endif
+

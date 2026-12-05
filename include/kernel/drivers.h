@@ -11,6 +11,7 @@ struct iovec_iter;
 #define DEVMAJOR_TTY		2
 #define DEVMAJOR_MEM		3
 #define DEVMAJOR_ATA		4
+#define DEVMAJOR_SPECIAL	5
 
 #define DEVNUM(major, minor)	(((device_t) (major)) << 8 | ((device_t) (minor)))
 #define DEVMAJOR(dev)		((devmajor_t) ((dev) >> 8))

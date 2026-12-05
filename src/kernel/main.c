@@ -22,6 +22,7 @@
 #include <kernel/proc/init.h>
 #include <kernel/proc/process.h>
 #include <kernel/proc/scheduler.h>
+#include <kernel/drivers/special.h>
 
 #if defined(CONFIG_NET)
 #include <kernel/net/if.h>
@@ -295,8 +296,7 @@ int main(void)
 		#endif
 	}
 
-	// TODO device number here is an issue because 0 is used to indicated a mount slot is not used, which when mounting after this causes a /proc error
-	error = vfs_mount(NULL, "/proc", 1, &procfs_mount_ops, VFS_MBF_READ_ONLY, SU_UID);
+	error = vfs_mount(NULL, "/proc", PROCFS_DEV, &procfs_mount_ops, VFS_MBF_READ_ONLY, SU_UID);
 	if (error < 0) {
 		goto fail;
 	}

@@ -4,7 +4,7 @@
 #include <kernel/drivers.h>
 #include <kernel/utils/iovec.h>
 
-#define MAX_DRIVERS	6
+#define MAX_DRIVERS	10
 
 static struct driver *drv_table[MAX_DRIVERS];
 
