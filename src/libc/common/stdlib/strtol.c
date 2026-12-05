@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 
-long int strtol(const char *str, const char **endptr, int base)
+long int strtol(const char *str, char **endptr, int base)
 {
 	char b, sign = 1;
 	int num = 0;
@@ -33,7 +33,7 @@ long int strtol(const char *str, const char **endptr, int base)
 		} else if (*str >= 'a' && *str <= 'z') {
 			b = *str - 'a' + 10;
 		} else {
-			b = base;
+			b = (char) base;
 		}
 
 		if (b >= base) {
@@ -46,7 +46,7 @@ long int strtol(const char *str, const char **endptr, int base)
 
 
 	if (endptr) {
-		*endptr = str;
+		*endptr = (char *) str;
 	}
 
 	return num * sign;

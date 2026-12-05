@@ -111,7 +111,7 @@ void load_kernel(struct boot_drive *drive, char *offset)
 	// Load our target inode and get the zone table in the inode
 	super = (struct minix_v1_superblock *) copy_zone_data(drive, buffer, MINIX_V1_SUPER_ZONE);
 	//MINIX_V1_INODE_TABLE_START(super);
-	minix_v1_zone_t inode_zone = MINIX_V1_BITMAP_ZONES + le16toh((super)->imap_blocks) + le16toh((super)->zmap_blocks);
+	minix_v1_zone_t inode_zone = (minix_v1_zone_t) (MINIX_V1_BITMAP_ZONES + le16toh((super)->imap_blocks) + le16toh((super)->zmap_blocks));
 
 	// Load our target inode and get the zone table in the inode
 	inode_table = (struct minix_v1_inode *) copy_zone_data(drive, buffer, inode_zone);
@@ -171,9 +171,9 @@ void ata_wait(void)
 static inline char hexchar(uint8_t byte)
 {
 	if (byte < 10) {
-		return byte + 0x30;
+		return (char) byte + 0x30;
 	} else {
-		return byte + 0x37;
+		return (char) byte + 0x37;
 	}
 }
 

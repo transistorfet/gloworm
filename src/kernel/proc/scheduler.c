@@ -53,7 +53,7 @@ void insert_proc(struct process *proc)
 
 void exit_proc(struct process *proc, int status)
 {
-	short orphans;
+	int orphans;
 	short saved_status;
 
 	if (proc->state == PS_EXITED) {

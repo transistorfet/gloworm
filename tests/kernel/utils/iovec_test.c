@@ -123,7 +123,7 @@ int test_iovec_kvec_copy()
 
 	// Load the source with test data
 	for (int i = 0; i < TEST_SIZE_WORDS; i++) {
-		source[i] = i;
+		source[i] = (uint16_t) i;
 	}
 
 	// Initialize the kvec with pages of the dest buffer

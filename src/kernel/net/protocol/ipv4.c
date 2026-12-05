@@ -127,7 +127,7 @@ int ipv4_encode_header(struct packet *pack, const struct ipv4_address *src, cons
 	hdr->ihl = 5;
 	hdr->dscp = 0;
 	hdr->ecn = 0;
-	hdr->length = htobe16(sizeof(struct ipv4_header) + length);
+	hdr->length = htobe16((uint16_t) (sizeof(struct ipv4_header) + length));
 	hdr->id = htobe16(0);
 	hdr->flags = 2;
 	hdr->frag_offset = htobe16(0);
@@ -151,15 +151,15 @@ int ipv4_encode_header(struct packet *pack, const struct ipv4_address *src, cons
 
 uint16_t ipv4_calculate_checksum(void *data, int len, uint32_t start)
 {
-	uint16_t carry;
+	uint32_t carry;
 	uint32_t checksum = start;
 
 	for (short i = 0; i < (len >> 1); i++) {
-		checksum += ((uint16_t *) data)[i];
+		checksum += (uint32_t) ((uint16_t *) data)[i];
 	}
 
 	if (len & 0x01) {
-		checksum += (((uint8_t *) data)[len - 1] << 8);
+		checksum += ((uint32_t) ((uint8_t *) data)[len - 1]) << 8;
 	}
 
 	carry = checksum >> 16;
@@ -169,7 +169,7 @@ uint16_t ipv4_calculate_checksum(void *data, int len, uint32_t start)
 		checksum += 1;
 	}
 	checksum = ~checksum & 0xFFFF;
-	return checksum;
+	return (uint16_t) checksum;
 }
 
 

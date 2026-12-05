@@ -25,7 +25,7 @@ int test_strarray_init_copy(void)
 	char buffer[BUFFER_MAX];
 	// Initialize the buffer with a known value, so it's clear what's been modified by the function to test
 	for (int i = 0; i < BUFFER_MAX; i++) {
-		buffer[i] = 0xff;
+		buffer[i] = (char) 0xff;
 	}
 
 	struct kvec kvec;

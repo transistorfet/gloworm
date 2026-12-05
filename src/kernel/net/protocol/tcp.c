@@ -117,13 +117,13 @@ int tcp_decode_header(struct protocol *proto, struct packet *pack, int offset)
 	hdr->dest = be16toh(hdr->dest);
 	hdr->seqnum = be32toh(hdr->seqnum);
 	hdr->acknum = be32toh(hdr->acknum);
-	hdr->flags = be16toh(hdr->flags);
+	hdr->offset_flags = be16toh(hdr->offset_flags);
 	hdr->window = be16toh(hdr->window);
 	hdr->checksum = be16toh(hdr->checksum);
 	hdr->urgent = be16toh(hdr->urgent);
 
 	pack->transport_offset = offset;
-	pack->data_offset = offset + (hdr->offset << 2);
+	pack->data_offset = offset + (TCP_OFFSET(hdr->offset_flags) << 2);
 
 	custom = (struct ipv4_custom_data *) &pack->custom_data;
 	custom->src.port = hdr->src;
@@ -241,7 +241,7 @@ int tcp_endpoint_listen(struct endpoint *ep, int queue)
 		return -EISCONN;
 	}
 
-	tep->listen_queue_max = queue < 10 ? queue : 10;
+	tep->listen_queue_max = queue < 10 ? (char) queue : 10;
 	tep->state = TS_LISTEN;
 	return 0;
 }
@@ -522,7 +522,7 @@ static int tcp_setup_packet(struct packet *pack, const struct ipv4_address *src,
 	memset(hdr, '\0', sizeof(struct tcp_header));
 	hdr->src = src->port;
 	hdr->dest = dest->port;
-	hdr->offset = 5;
+	hdr->offset_flags = (5 << 12);
 	hdr->checksum = 0;
 
 	pack->data_offset = pack->length;
@@ -574,7 +574,7 @@ static int tcp_send_packet(struct tcp_endpoint *tep, int flags, int nbytes, int 
 
 	pack = tcp_create_empty_packet(tep->ep.proto, &tep->local, &tep->remote, nbytes);
 	hdr = (struct tcp_header *) &pack->data[pack->transport_offset];
-	hdr->flags = flags;
+	hdr->offset_flags = (hdr->offset_flags & 0xF000) | (uint16_t) flags;
 
 	if (flags & ACK) {
 		tep->rx_last_seq += ackbytes;
@@ -650,7 +650,7 @@ static int tcp_forward_listen(struct tcp_endpoint *tep, struct packet *pack)
 	//struct tcp_endpoint *client_ep;
 	struct tcp_header *hdr = (struct tcp_header *) &pack->data[pack->transport_offset];
 
-	if (hdr->flags != SYN) {
+	if (TCP_FLAGS(hdr->offset_flags) != SYN) {
 		return PACKET_DROPPED;
 	}
 
@@ -675,7 +675,7 @@ static int tcp_forward_syn_recv(struct tcp_endpoint *tep, struct packet *pack)
 		return PACKET_DELIVERED;
 	}
 
-	if (hdr->flags != ACK) {
+	if (TCP_FLAGS(hdr->offset_flags) != ACK) {
 		return PACKET_DROPPED;
 	}
 	// If the acknum of the packet doesn't match our expected seqnum, then drop the packet
@@ -701,7 +701,7 @@ static int tcp_forward_syn_sent(struct tcp_endpoint *tep, struct packet *pack)
 		return PACKET_DELIVERED;
 	}
 
-	if (hdr->flags != (SYN | ACK)) {
+	if (TCP_FLAGS(hdr->offset_flags) != (SYN | ACK)) {
 		return PACKET_DROPPED;
 	}
 	// If the acknum of the packet doesn't match our expected seqnum, then drop the packet
@@ -728,7 +728,7 @@ static int tcp_forward_established(struct tcp_endpoint *tep, struct packet *pack
 		return PACKET_DELIVERED;
 	}
 
-	if (hdr->flags & ACK) {
+	if (hdr->offset_flags & ACK) {
 		// Discard the data that's been acknowledged
 		uint32_t last_acked = tep->tx_last_seq - _buf_used_space(tep->tx);
 		if (hdr->acknum > last_acked) {
@@ -779,7 +779,7 @@ static int tcp_check_close(struct tcp_endpoint *tep, struct packet *pack)
 	struct tcp_header *hdr = (struct tcp_header *) &pack->data[pack->transport_offset];
 
 	// If the other end requests we close the connection (ie. remote port not listening), then close and drop
-	if (hdr->flags & RST) {
+	if (hdr->offset_flags & RST) {
 		tep->fin_recv = 1;
 		tep->state = TS_CLOSING;
 		tcp_send_packet(tep, RST | ACK, 0, 1);
@@ -787,7 +787,7 @@ static int tcp_check_close(struct tcp_endpoint *tep, struct packet *pack)
 		ret = PACKET_DELIVERED;
 	}
 
-	if (hdr->flags & FIN) {
+	if (hdr->offset_flags & FIN) {
 		tep->fin_recv = 1;
 		if (hdr->seqnum != tep->rx_last_seq) {
 			return PACKET_DROPPED;
@@ -804,7 +804,7 @@ static int tcp_check_close(struct tcp_endpoint *tep, struct packet *pack)
 		ret = PACKET_DELIVERED;
 	}
 
-	if (tep->fin_sent && (hdr->flags & ACK) && (hdr->acknum == tep->tx_last_seq)) {
+	if (tep->fin_sent && (hdr->offset_flags & ACK) && (hdr->acknum == tep->tx_last_seq)) {
 		tep->state = TS_CLOSED;
 		ret = PACKET_DELIVERED;
 	}

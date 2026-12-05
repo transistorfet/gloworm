@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-int strncmp(const char *str1, const char *str2, unsigned long max)
+int strncmp(const char *str1, const char *str2, size_t max)
 {
 	while (max) {
 		if (*str1 > *str2) {

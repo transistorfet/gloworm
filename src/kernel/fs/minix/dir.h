@@ -10,8 +10,8 @@
 static int dir_setup(struct vnode *vnode, struct vnode *parent)
 {
 	int error;
-	minix_zone_t zone;
 	struct buf *buf;
+	minix_zone_t zone;
 	struct minix_v1_dirent *entries;
 
 	error = minix_alloc_zone(vnode->mp, &zone);
@@ -33,7 +33,7 @@ static int dir_setup(struct vnode *vnode, struct vnode *parent)
 
 	unref_buf(buf, BF_DIRTY);
 
-	MINIX_DATA(vnode).zones[0] = htole16(zone);
+	MINIX_DATA(vnode).zones[0] = htole16((minix_v1_inode_t) zone);
 	// Set the initial directory size to include the two default entries
 	vnode->size = sizeof(struct minix_v1_dirent) << 1;
 	mark_vnode_dirty(vnode);
@@ -41,7 +41,7 @@ static int dir_setup(struct vnode *vnode, struct vnode *parent)
 	return 0;
 }
 
-static short dir_is_empty(struct vnode *vnode)
+static int dir_is_empty(struct vnode *vnode)
 {
 	int error;
 	minix_zone_t zone;

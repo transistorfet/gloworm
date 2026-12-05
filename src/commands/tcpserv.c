@@ -39,7 +39,7 @@ int main(int argc, char **argv)
 
 	memset(&addr, '\0', sizeof(struct sockaddr_in));
 	addr.sin_family = AF_INET;
-	addr.sin_port = htons(port);
+	addr.sin_port = (in_port_t) htons(port);
 	addr.sin_addr.s_addr = INADDR_ANY;
 
 	error = bind(listenfd, (struct sockaddr *) &addr, sizeof(struct sockaddr_in));

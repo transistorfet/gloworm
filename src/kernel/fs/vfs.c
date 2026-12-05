@@ -100,7 +100,7 @@ int vfs_mount(struct vnode *cwd, const char *path, device_t dev, struct mount_op
 			mountpoints[i].root_node = NULL;
 			mountpoints[i].super = NULL;
 			mountpoints[i].dev = dev;
-			mountpoints[i].bits = mountflags;
+			mountpoints[i].bits = (uint16_t) mountflags;
 			mountpoints[i].block_size = 0;
 
 			error = ops->mount(&mountpoints[i], vnode);
@@ -356,7 +356,7 @@ int vfs_reverse_lookup(struct vnode *cwd, char *buf, size_t size, uid_t uid)
 }
 
 
-int vfs_access(struct vnode *cwd, const char *path, int mode, uid_t uid)
+int vfs_access(struct vnode *cwd, const char *path, mode_t mode, uid_t uid)
 {
 	int error;
 	struct vnode *vnode;
@@ -376,7 +376,7 @@ int vfs_access(struct vnode *cwd, const char *path, int mode, uid_t uid)
 }
 
 
-int vfs_chmod(struct vnode *cwd, const char *path, int mode, uid_t uid)
+int vfs_chmod(struct vnode *cwd, const char *path, mode_t mode, uid_t uid)
 {
 	int error;
 	struct vnode *vnode;
@@ -695,7 +695,7 @@ int vfs_open(struct vnode *cwd, const char *path, int flags, mode_t mode, uid_t 
 		return -EPERM;
 	}
 
-	*file = new_fileptr(vnode, flags);
+	*file = new_fileptr(vnode, (uint16_t) flags);
 	if (!*file) {
 		return -ENFILE;
 	}
@@ -794,7 +794,7 @@ int vfs_unref_vnode(struct vnode *vnode)
 
 const char *path_last_component(const char *path)
 {
-	short i = strlen(path) - 1;
+	short i = (short) strlen(path) - 1;
 	if (path[i] == VFS_SEP) {
 		i--;
 	}

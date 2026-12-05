@@ -256,7 +256,7 @@ static inline int tty_68681_getchar_buffered(struct serial_channel *channel)
 	while (_buf_is_empty(&channel->rx)) {
 		asm volatile("");
 	}
-	unsigned char ch = _buf_get_char(&channel->rx);
+	int ch = _buf_get_char(&channel->rx);
 
 	if (_buf_free_space(&channel->rx) >= 100) {
 		ASSERT_CTS(channel);
@@ -290,7 +290,7 @@ static inline int tty_68681_putchar_buffered(struct serial_channel *channel, int
 		asm volatile("");
 	}
 
-	_buf_put_char(&channel->tx, ch);
+	_buf_put_char(&channel->tx, (unsigned char) ch);
 
 	// Enable the transmitter
 	*channel->ports->command = CMD_ENABLE_TX;
@@ -412,7 +412,7 @@ void handle_serial_irq(void)
 
 	register char isr = *ISR_RD_ADDR;
 
-	for (short i = 0; i < 2; i++) {
+	for (devminor_t i = 0; i < 2; i++) {
 		handle_channel_io(isr, i);
 	}
 
@@ -687,7 +687,7 @@ ssize_t tty_68681_read(devminor_t minor, __unused off_t offset, struct iovec_ite
 			}
 			return size - remain;
 		}
-		copy_uint8_into_iter(iter, tty_68681_getchar_buffered(channel));
+		copy_uint8_into_iter(iter, (uint8_t) tty_68681_getchar_buffered(channel));
 	}
 	return size;
 }
@@ -730,8 +730,8 @@ int tty_68681_ioctl(devminor_t minor, unsigned int request, struct iovec_iter *i
 			int leds;
 			memcpy_out_of_iter(iter, &leds, sizeof(int));
 			leds &= 0x03;
-			debug_leds_reset(~leds);
-			debug_leds_set(leds);
+			debug_leds_reset((uint8_t) ~leds);
+			debug_leds_set((uint8_t) leds);
 			return 0;
 		}
 		#endif

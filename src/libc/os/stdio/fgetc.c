@@ -23,11 +23,12 @@ int fgetc(FILE *stream)
 		}
 
 		stream->pos = 0;
-		stream->count = fread(stream->buf, stream->bufsize, 1, stream);
-		if (stream->count <= 0) {
+		const int result = fread(stream->buf, stream->bufsize, 1, stream);
+		if (result <= 0) {
 			stream->count = 0;
 			return EOF;
 		}
+		stream->count = (short) result;
 	}
 
 	stream->count -= 1;

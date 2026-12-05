@@ -48,20 +48,20 @@ void delay(int count)
 char hexchar(uint8_t byte)
 {
 	if (byte < 10) {
-		return byte + 0x30;
+		return (char) byte + 0x30;
 	} else {
-		return byte + 0x37;
+		return (char) byte + 0x37;
 	}
 }
 
-void dump_line(const uint16_t *addr, short len)
+void dump_line(const uint16_t *addr, uint16_t len)
 {
 	char buffer[6];
 
 	buffer[4] = ' ';
 	buffer[5] = '\0';
 
-	for (short i = 0; i < 8 && len > 0; i++, len--) {
+	for (uint16_t i = 0; i < 8 && len > 0; i++, len--) {
 		buffer[0] = hexchar((addr[i] >> 12) & 0xF);
 		buffer[1] = hexchar((addr[i] >> 8) & 0xF);
 		buffer[2] = hexchar((addr[i] >> 4) & 0xF);
@@ -71,7 +71,7 @@ void dump_line(const uint16_t *addr, short len)
 	putchar('\n');
 }
 
-void dump(const uint16_t *addr, short len)
+void dump(const uint16_t *addr, uint16_t len)
 {
 	while (len > 0) {
 		printf("%06lx: ", (uintptr_t) addr);
@@ -92,10 +92,10 @@ int command_dump(int argc, char **argv)
 	if (argc <= 1) {
 		puts("You need an address");
 	} else {
-		short length = 0x40;
+		uint16_t length = 0x40;
 
 		if (argc >= 3) {
-			length = strtol(argv[2], NULL, 16);
+			length = (uint16_t) strtol(argv[2], NULL, 16);
 		}
 		dump((const uint16_t *) strtol(argv[1], NULL, 16), length);
 	}
@@ -119,11 +119,11 @@ uint16_t fetch_word(char max)
 	char buffer[4];
 
 	for (short i = 0; i < max; i++) {
-		buffer[i] = getchar();
+		buffer[i] = (char) getchar();
 		buffer[i] = buffer[i] <= '9' ? buffer[i] - 0x30 : buffer[i] - 0x37;
 	}
 
-	return (buffer[0] << 12) | (buffer[1] << 8) | (buffer[2] << 4) | buffer[3];
+	return ((uint16_t) buffer[0] << 12) | ((uint16_t) buffer[1] << 8) | ((uint16_t) buffer[2] << 4) | (uint16_t) buffer[3];
 }
 
 
@@ -215,7 +215,7 @@ int command_hex(int argc, char **argv)
 
 		printf("%04x: ", pos);
 		pos += result;
-		dump_line((uint16_t *) buffer, result >> 1);
+		dump_line((uint16_t *) buffer, (uint16_t) result >> 1);
 	}
 
 	putchar('\n');

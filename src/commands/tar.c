@@ -53,8 +53,8 @@ int main(int argc, char **argv)
 
 int tar_read(int fd)
 {
-	int mode;
 	int error;
+	mode_t mode;
 	int filesize;
 	char filename[256];
 	struct tar_header *header;
@@ -79,7 +79,7 @@ int tar_read(int fd)
 		}
 
 		filesize = strtol(header->filesize, NULL, 8);
-		mode = strtol(header->mode, NULL, 8);
+		mode = (mode_t) strtol(header->mode, NULL, 8);
 		strcpy(filename, header->prefix);
 		strcat(filename, header->filename);
 

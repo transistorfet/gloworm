@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
 	memset(&addr, '\0', sizeof(struct sockaddr_in));
 	addr.sin_family = AF_INET;
-	addr.sin_port = htons(port);
+	addr.sin_port = (in_port_t) htons(port);
 	inet_aton(address, &addr.sin_addr);
 
 	memset(&tx, '\0', sizeof(struct ntp_packet));
@@ -94,7 +94,7 @@ int main(int argc, char **argv)
 		printf("Error reading: %d\n", nbytes);
 		return -1;
 	}
-	t = rx.transmit_ts_s - 2208988800;
+	t = (time_t) (rx.transmit_ts_s - 2208988800);
 	printf("new timestamp: %ld\n", t);
 	stime(&t);
 
