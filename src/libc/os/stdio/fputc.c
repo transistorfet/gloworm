@@ -6,7 +6,7 @@
 int fputc(int ch, FILE *stream)
 {
 	// TODO this is unbuffered atm
-	unsigned char c = (char) ch;
+	unsigned char c = (unsigned char) ch;
 	const int error = write(stream->fd, &c, 1);
 	if (error < 0) {
 		return EOF;
