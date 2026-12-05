@@ -175,7 +175,7 @@ static int udp_encode_packet(struct packet *pack, const struct ipv4_address *src
 	hdr = (struct udp_header *) &pack->data[pack->transport_offset];
 	hdr->src = htobe16(src->port);
 	hdr->dest = htobe16(dest->port);
-	hdr->length = htobe16(sizeof(struct udp_header) + length);
+	hdr->length = htobe16((uint16_t) (sizeof(struct udp_header) + length));
 	hdr->checksum = htobe16(0);
 
 	pack->data_offset = pack->length;

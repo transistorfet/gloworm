@@ -100,7 +100,7 @@ static void tty_reset_input(device_t minor)
 }
 
 
-static inline void tty_read_input(device_t minor)
+static inline void tty_read_input(devminor_t minor)
 {
 	char ch;
 	int error;
@@ -182,7 +182,7 @@ static inline void tty_read_input(device_t minor)
 
 static void tty_process_input(__unused void *_unused)
 {
-	for (short minor = 0; minor < TTY_DEVICE_NUM; minor++) {
+	for (devminor_t minor = 0; minor < TTY_DEVICE_NUM; minor++) {
 		if (tty_devices[minor].opens && (tty_devices[minor].tio.c_lflag & ICANON)) {
 			tty_read_input(minor);
 		}
@@ -264,7 +264,7 @@ ssize_t tty_read(devminor_t minor, off_t offset, struct iovec_iter *iter)
 				max = size;
 			}
 			memcpy_into_iter(iter, &tty_devices[minor].buffer[tty_devices[minor].buf_read], max);
-			tty_devices[minor].buf_read += max;
+			tty_devices[minor].buf_read += (short) max;
 			if (tty_devices[minor].buf_read >= tty_devices[minor].buf_write) {
 				tty_reset_input(minor);
 			}

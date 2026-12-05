@@ -17,7 +17,7 @@ int test_ringbuffer_insert_wrap_around(void)
 	assert(_buf_is_empty(&buffer));
 
 	for (int i = 0; i < BUF_SIZE + 1; i++) {
-		int res = _buf_put_char(&buffer, '0' + (i % 10));
+		int res = _buf_put_char(&buffer, '0' + (unsigned char) (i % 10));
 		if (res == -1) {
 			printf("Full\n");
 		}
@@ -42,7 +42,7 @@ int test_ringbuffer_insert_wrap_around(void)
 	printf("Full?: %d\n", _buf_is_full(&buffer));
 
 	for (int i = 0; i < 4; i++) {
-		int res = _buf_put_char(&buffer, '0' + i);
+		int res = _buf_put_char(&buffer, '0' + (unsigned char) i);
 		if (res == -1) {
 			printf("Full\n");
 		}

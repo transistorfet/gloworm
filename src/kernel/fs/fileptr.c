@@ -21,7 +21,7 @@ void init_fileptr_table(void)
 	}
 }
 
-struct vfile *new_fileptr(struct vnode *vnode, int flags)
+struct vfile *new_fileptr(struct vnode *vnode, uint16_t flags)
 {
 	for (short i = 0; i < FILE_TABLE_MAX; i++) {
 		if (!file_table[i].vnode) {

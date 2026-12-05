@@ -214,7 +214,7 @@ void page_block_free(struct page_block *block, physical_address_t ptr, size_t si
 		#endif
 
 		int index = BIT_INDEX(page_number);
-		block->bitmap[index] &= ~(BIT_MASK(page_number));
+		block->bitmap[index] &= (bitmap_t) ~(BIT_MASK(page_number));
 		block->free_pages += 1;
 	}
 }

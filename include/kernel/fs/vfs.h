@@ -138,7 +138,7 @@ struct vfile {
 	struct vfile_ops *ops;
 	struct vnode *vnode;
 	short refcount;
-	short flags;
+	uint16_t flags;
 	off_t position;
 };
 
@@ -155,8 +155,8 @@ int vfs_sync(device_t dev);
 
 int vfs_lookup(struct vnode *cwd, const char *path, int flags, uid_t uid, struct vnode **result);
 int vfs_reverse_lookup(struct vnode *cwd, char *buf, size_t size, uid_t uid);
-int vfs_access(struct vnode *cwd, const char *path, int mode, uid_t uid);
-int vfs_chmod(struct vnode *cwd, const char *path, int mode, uid_t uid);
+int vfs_access(struct vnode *cwd, const char *path, mode_t mode, uid_t uid);
+int vfs_chmod(struct vnode *cwd, const char *path, mode_t mode, uid_t uid);
 int vfs_chown(struct vnode *cwd, const char *path, uid_t owner, gid_t group, uid_t uid);
 int vfs_mknod(struct vnode *cwd, const char *path, mode_t mode, device_t dev, uid_t uid, struct vnode **result);
 int vfs_link(struct vnode *cwd, const char *oldpath, const char *newpath, uid_t uid);

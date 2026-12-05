@@ -19,12 +19,12 @@
 #define MAX_PROCESSES		CONFIG_MAX_PROCESSES
 static pid_t next_pid;
 static int num_processes;
-static int next_process_slot;
+static short next_process_slot;
 static struct process *process_list[CONFIG_MAX_PROCESSES];
 
 extern struct process *current_proc;
 
-static int next_slotnum(void);
+static short next_slotnum(void);
 
 void init_proc(void)
 {
@@ -148,7 +148,7 @@ int reset_proc(struct process *proc)
 
 int close_proc(struct process *proc)
 {
-	short orphans = 0;
+	int orphans = 0;
 	short saved_status;
 
 	// Set the previous process to NULL so that we skip over attempting to
@@ -246,7 +246,7 @@ struct process *proc_iter_next(struct process_iter *iter)
 	return proc;
 }
 
-static int next_slotnum(void)
+static short next_slotnum(void)
 {
 	char once = 0;
 

@@ -1,10 +1,11 @@
 
-* fix stdint.h to use __SIZEOF_LONG__ or __UINT32_TYPE__ and stuff to build the types.  With that, I should be able to use -mshort to make code smaller/more efficient
-* try using the linker directly, and separating the ccflags and ldflags more intentionally.  Is there a difference in binary built?
 * when compiling libc for gloworm (instead of for 'none') does it print things to the screen using putchar() or does it pass the whole string into `write()`
-* add -Wextra, even though it doesn't seem to catch all the type size issues.  I have to specifically request -Wconversion in order to get the warning I want, but it's over zealous
 * why does procfs use dev=1?  Can I avoid that hack somehow?  Just need to assign some device numbers for special partitions, either with devmajor=0, or devmajor=?
 * normalize using start/end vs start/length (or the other way around?)  Which way?  Length avoids the edgecase of end, but end saves on an addition each step?  Maybe not worth it when you have to do an extra comparison
+* need a function to convert a device number into a device name or device file path. (Could add another driver function pointer for getting the name of a devnum) (add to /proc/mounts)
+  this is partially implemented, but perhaps I need a way to ask the driver to write to a string, since right now, it's assuming the minor number will always be a diget.  For something
+  like procfs, it doesn't print correctly
+* go through things that use fixed-size tables and make them use kmalloc, or at least use kmalloc for the table itself, with resizing: drivers, bottom half, slip devices, tty devices, ata, mem, fileptr table, vnode tables
 
 * when there's a trailing / to rm or mkdir, it will create something weird(?) it seems to just reject it.  Should the user program parse it out, or should the syscall accept it as input?
 * why does malloc "out of memory" cause the OS to lock up instead of just terminating the process?
@@ -17,11 +18,6 @@
 * make the tty sub-drivers more integrated into the tty parent driver, to make it easier to swap out.  Put common stuff in kernel/drivers/tty.h
 * make the slip's tty device configurable
 * send doesn't work because when it switches to not ICANON and not ECHO, the process is suspended and never wakes up
-
-* need a function to convert a device number into a device name or device file path. (Could add another driver function pointer for getting the name of a devnum) (add to /proc/mounts)
-  this is partially implemented, but perhaps I need a way to ask the driver to write to a string, since right now, it's assuming the minor number will always be a diget.  For something
-  like procfs, it doesn't print correctly
-* go through things that use fixed-size tables and make them use kmalloc, or at least use kmalloc for the table itself, with resizing: drivers, bottom half, slip devices, tty devices, ata, mem, fileptr table, vnode tables
 
 * add a page cache/file cache for file data
 * convert bufcache/disk blocks to use pages
@@ -63,8 +59,7 @@
 
 * try to reduce the code size as much as possible
 * can you reduce memory usage in the memory map tables by reducing how many different pieces are allocated?
-* can you make some of the memory usage and advanced features compile-time selectable, to accomodate systems with lots of memory and
-  very little memory?
+* can you make some of the memory usage and advanced features compile-time selectable, to accomodate systems with lots of memory and very little memory?
 * see if using memset more, instead of manual initialization reduces code size
 * see if changing queues, ringbuffer, etc to non-inline functions reduces code size
 * make it possible to get a really small memory-usage kernel, at least with specific configurations
@@ -114,6 +109,7 @@ Operating System:
     * it's hacky, but the two create directory things work for now.  I'd like to fix the libc one, I guess by properly converting the whole thing to the new build system?
     * should you replace the libc makefile with subdirs like the kernel?
     * make a better clean rule?
+    * enable -Wsign-conversion?
 
     * add timers and retransmissions to tcp
     * try transfering files over tcp, to test the stability of TCP (it should be possible to `nc -l 3904 > tar -x` or something to transfer data)

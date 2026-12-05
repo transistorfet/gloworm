@@ -1,7 +1,7 @@
 
 #include <string.h>
 
-const char *strrchr(const char *str, int ch)
+char *strrchr(const char *str, int ch)
 {
 	const char *pos = NULL;
 
@@ -10,7 +10,7 @@ const char *strrchr(const char *str, int ch)
 			pos = str;
 		}
 	}
-	return pos;
+	return (char *) pos;
 }
 
 

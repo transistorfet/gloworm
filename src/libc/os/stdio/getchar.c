@@ -6,7 +6,10 @@
 int getchar(void)
 {
 	unsigned char ch;
-	read(STDIN_FILENO, &ch, 1);
-	return ch;
+	const int error = read(STDIN_FILENO, &ch, 1);
+	if (error < 0) {
+		return EOF;
+	}
+	return (int) ch;
 }
 

@@ -7,7 +7,7 @@
 int readline(char *buffer, short max)
 {
 	for (short i = 0; i < max; i++) {
-		buffer[i] = getchar();
+		buffer[i] = (char) getchar();
 		putchar(buffer[i]);
 		if (buffer[i] == '\n') {
 			buffer[i] = '\0';
