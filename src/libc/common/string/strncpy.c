@@ -2,7 +2,7 @@
 #include <string.h>
 
 
-char *strncpy(char *dest, const char *src, unsigned long max)
+char *strncpy(char *dest, const char *src, size_t max)
 {
 	char *ret = dest;
 

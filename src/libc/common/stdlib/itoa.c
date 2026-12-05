@@ -22,7 +22,7 @@ char *itoa_padded(unsigned int num, char *buffer, int radix, char width, char ze
 	}
 
 	do {
-		buffer[i] = (num % radix) + '0';
+		buffer[i] = (char) (num % radix) + '0';
 		if (buffer[i] > '9') {
 			buffer[i] += 0x07;
 		}

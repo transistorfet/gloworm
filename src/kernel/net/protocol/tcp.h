@@ -9,8 +9,11 @@
 #include <kernel/utils/ringbuffer.h>
 #include "ipv4.h"
 
-#define TCP_ADDRESS(x)		((struct tcp_address *) (x))
-#define TCP_ENDPOINT(x)		((struct tcp_endpoint *) (x))
+#define TCP_ADDRESS(x)			((struct tcp_address *) (x))
+#define TCP_ENDPOINT(x)			((struct tcp_endpoint *) (x))
+
+#define TCP_OFFSET(offset_flags)	((offset_flags) >> 12)
+#define TCP_FLAGS(offset_flags)		((offset_flags) & 0x0FFF)
 
 enum tcp_flag_t {
 	NS  = 0x100,
@@ -30,8 +33,7 @@ struct tcp_header {
 	uint32_t seqnum;
 	uint32_t acknum;
 
-	uint16_t offset: 4;
-	uint16_t flags: 12;
+	uint16_t offset_flags;
 	uint16_t window;
 	uint16_t checksum;
 	uint16_t urgent;

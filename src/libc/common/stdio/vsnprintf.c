@@ -104,7 +104,9 @@ int vsnprintf(char *buffer, size_t n, const char *fmt, va_list args)
 						radix = 8;
 					}
 
-					itoa_padded(d, &buffer[i], radix, width, zeropad, type == 'd' ? 1 : 0);
+					// TODO this will never be able to print a full long long number, but if I made it long long,
+					// it would require __udivdi3 and __umoddi3 to be defined, and be less efficient as a result
+					itoa_padded((unsigned int) d, &buffer[i], radix, width, zeropad, type == 'd' ? 1 : 0);
 					i += strlen(&buffer[i]);
 					break;
 				}

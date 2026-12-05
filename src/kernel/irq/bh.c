@@ -28,22 +28,22 @@ void register_bh(int bhnum, bh_handler_t fn, void *data)
 
 void enable_bh(int bhnum)
 {
-	bh_enabled |= (1 << bhnum);
+	bh_enabled |= (uint16_t) (1 << bhnum);
 }
 
 void disable_bh(int bhnum)
 {
-	bh_enabled &= ~(1 << bhnum);
+	bh_enabled &= (uint16_t) ~(1 << bhnum);
 }
 
 void request_bh_run(int bhnum)
 {
-	bh_requested |= (1 << bhnum);
+	bh_requested |= (uint16_t) (1 << bhnum);
 }
 
 void run_bh_handlers(void)
 {
-	int bit = 0x0001;
+	uint16_t bit = 0x0001;
 	uint16_t requested = bh_enabled & bh_requested;
 
 	for (short i = 0; i < BH_MAX; i++, bit <<= 1) {

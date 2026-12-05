@@ -48,7 +48,7 @@ int MAIN(command_mv)(int argc, char **argv)
 
 static const char *mv_path_last_component(const char *path)
 {
-	short i = strlen(path) - 1;
+	int i = strlen(path) - 1;
 	if (path[i] == '/') {
 		i--;
 	}

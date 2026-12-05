@@ -76,7 +76,7 @@ void update_time(void)
 	monotonic_uptime_nanos += diff;
 
 	// Update epoch time
-	system_subseconds_nanos += diff;
+	system_subseconds_nanos += (time_t) diff;
 	while (system_subseconds_nanos >= NANOS_PER_SECOND) {
 		system_subseconds_nanos -= NANOS_PER_SECOND;
 		system_seconds += 1;

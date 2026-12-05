@@ -105,7 +105,7 @@ int client_loop(int sockfd, int f_udp, char *address, int port, int f_verbose)
 
 	memset(&addr, '\0', sizeof(struct sockaddr_in));
 	addr.sin_family = AF_INET;
-	addr.sin_port = htons(port);
+	addr.sin_port = (in_port_t) htons(port);
 	inet_aton(address, &addr.sin_addr);
 
 	if (!f_udp) {
@@ -154,7 +154,7 @@ int listen_loop(int sockfd, int f_udp, int port, int f_verbose)
 
 	memset(&addr, '\0', sizeof(struct sockaddr_in));
 	addr.sin_family = AF_INET;
-	addr.sin_port = htons(port);
+	addr.sin_port = (in_port_t) htons(port);
 	addr.sin_addr.s_addr = INADDR_ANY;
 
 	error = bind(sockfd, (struct sockaddr *) &addr, sizeof(struct sockaddr_in));

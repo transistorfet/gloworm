@@ -69,8 +69,8 @@ int net_socket_create(int domain, int type, int protocol, uid_t uid, struct vfil
 		return -ENFILE;
 	}
 
-	vnode->sock.domain = domain;
-	vnode->sock.type = type;
+	vnode->sock.domain = (uint8_t) domain;
+	vnode->sock.type = (uint8_t) type;
 	vnode->sock.wait_events = 0;
 
 	vnode->sock.proto = proto;

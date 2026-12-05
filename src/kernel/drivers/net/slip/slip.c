@@ -41,12 +41,12 @@ struct slip_if_device {
 	device_t rdev;
 	uint16_t _padding;
 
-	short rx_read;
-	short rx_write;
+	int rx_read;
+	int rx_write;
 	unsigned char rx_buffer[SLIP_MTU_MAX];
 
-	short tx_read;
-	short tx_write;
+	int tx_read;
+	int tx_write;
 	unsigned char tx_buffer[SLIP_MTU_MAX];
 };
 
@@ -146,7 +146,7 @@ static void slip_encode_packet(struct slip_if_device *ifdev)
 	packet_free(pack);
 }
 
-static void slip_decode_packet(struct slip_if_device *ifdev, short length)
+static void slip_decode_packet(struct slip_if_device *ifdev, int length)
 {
 	short i, j;
 	struct packet *pack;

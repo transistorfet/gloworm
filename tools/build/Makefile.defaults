@@ -26,16 +26,15 @@ asflags-y			+= -I$(include-dir)
 ccflags-y			+= -I$(include-dir)
 linker-file			+= arch/$(SRCARCH)/kernel.ld
 
-# don't use the standard library, and suppress the host libc mismatch warnings that result from that
-ccflags-y			+= -nostartfiles -nostdlib -nostdinc -Wno-builtin-declaration-mismatch
+# don't use the standard library because we provide our own
+ccflags-y			+= -nostartfiles -nostdlib -nostdinc
+ldflags-y			+= -nostartfiles -nostdlib -nostdinc
 # never assume data in the .bss section will be zero-initialized
 ccflags-y			+= -fno-zero-initialized-in-bss
-ldflags-y 			+= -Wl,--build-id=none
-# reduce the elf output size by reducing the alignment
-ccflags-y			+= -z max-page-size=$(CONFIG_PAGE_SIZE)
-# TODO not sure if these should be kept or not.  align-int specifically will generate structs with padding
-#ccflags-y			+= -malign-int -mstrict-align
 
+# reduce the elf output size by reducing the alignment
+ldflags-y			+= -z max-page-size=$(CONFIG_PAGE_SIZE)
+ldflags-y 			+= -Wl,--build-id=none
 # TODO these remove too much, such that the kernel won't boot with them
 #ccflags-$(CONFIG_GC_SECTIONS)	+= -ffunction-sections -fdata-sections
 #ldflags-$(CONFIG_GC_SECTIONS)	+= -Wl,--gc-sections -Wl,--print-gc-sections
@@ -50,6 +49,9 @@ asflags-$(CONFIG_MC68010) 	+= -m68010
 userprogs-ccflags-$(CONFIG_M68K)+= -mpcrel
 firmware-ccflags-$(CONFIG_M68K)	+= -mpcrel
 
+# TODO not sure if these should be kept or not.  align-int specifically will generate structs with padding
+#ccflags-y			+= -malign-int -mstrict-align
+
 # optimizations options
 ccflags-$(CONFIG_CC_OPTIMIZE_FOR_SIZE)			+= -Os
 ccflags-$(CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE)		+= -O2
@@ -59,7 +61,7 @@ ccflags-$(CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3)	+= -O3
 ccflags-$(CONFIG_DEBUG)		+= -g
 
 # warnings
-ccflags-y			+= -Wall -Wextra #-Wno-sign-conversion -Wconversion
+ccflags-y			+= -Wall -Wextra -Wconversion -Wno-sign-conversion
 
 ifeq ($(strict), y)
 	ccflags-y		+= -Werror

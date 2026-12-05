@@ -598,13 +598,13 @@ int do_chdir(const char __user *path)
 int do_access(const char __user *path, int mode)
 {
 	COPY_USER_STRING(path, CONFIG_PATH_MAX);
-	return vfs_access(current_proc->cwd, path, mode, current_proc->uid);
+	return vfs_access(current_proc->cwd, path, (mode_t) mode, current_proc->uid);
 }
 
 int do_chmod(const char __user *path, int mode)
 {
 	COPY_USER_STRING(path, CONFIG_PATH_MAX);
-	return vfs_chmod(current_proc->cwd, path, mode, current_proc->uid);
+	return vfs_chmod(current_proc->cwd, path, (mode_t) mode, current_proc->uid);
 }
 
 int do_chown(const char __user *path, uid_t owner, gid_t group)

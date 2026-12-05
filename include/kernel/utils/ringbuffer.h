@@ -54,7 +54,7 @@ static inline int _buf_free_space(struct ringbuffer *cb)
 	}
 }
 
-static inline int _buf_get_char(struct ringbuffer *cb)
+static inline unsigned char _buf_get_char(struct ringbuffer *cb)
 {
 	register unsigned char ch;
 

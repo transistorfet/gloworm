@@ -125,7 +125,7 @@ int get_data_stat(struct process *proc, char *buffer, int max)
 	}
 
 	return snprintf(buffer, max,
-		"%d %s %c %d %d %d %d %ld %ld\n",
+		"%d %s %c %d %d %d %d %ld %d\n",
 		proc->pid,
 		cmd,
 		get_proc_state(proc),
@@ -142,7 +142,7 @@ int get_data_statm(struct process *proc, char *buffer, int max)
 {
 	if (proc->map) {
 		return snprintf(buffer, max,
-			"%ld %lx %lx %lx %lx %lx %lx\n",
+			"%d %lx %lx %lx %lx %lx %lx\n",
 			get_proc_size(proc),
 			(uintptr_t) proc->map->code_start,
 			proc->map->data_start - proc->map->code_start,
