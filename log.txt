@@ -6591,3 +6591,20 @@ with short descriptors, initial shift: 4, levels: 1, table entries: 8192, page: 
   effectively
 - I should probably make that explicit, and I'm going to have to put casts between `minix_zone_t` and `minix_v1_zone_t`
 
+
+2026-12-06:
+
+- I tried to reproduce the malloc issue I was previously having, where it would print out of memory and cause a bug, and at first I
+  just thought it wasn't a problem anymore because malloctest worked, but I missed that it obviously wasn't running out of memory,
+  so I disabled the call to sbrk(), which meant it would immediately run out of memory, and when I ran it with MMU=y, it gave me a
+  fatal error, which on inspection was an expected segfault trying to reference NULL.  Sure enough, the test doesn't check for a
+  failure and tries to copy to the NULL pointer.  I tried it again with MMU=n and 68010 to see if it would do anything different,
+  since it wouldn't detect the segfault without the MMU, and it printed out of memory and exited, but didn't otherwise cause a
+  fault.  The kernel is still running like normal.  So I think I can check this bug off
+- todo item checked off: why does malloc "out of memory" cause the OS to lock up instead of just terminating the process?
+
+- looking at the one that I keep coming back to, where I think it's printing character by character instead of printing a whole
+  string with one write() syscall.  After checking again, and printf uses fputs which does have a OS-specific definition, so for
+  most cases it should use a single write() call, but for puts(), it's doing char by char because it has a common definition.  I
+  guess I should just split puts() into two: os and none, and that should fix all cases
+
