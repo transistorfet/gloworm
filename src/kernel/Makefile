@@ -22,7 +22,7 @@ libex-y				+= src/libc/libc-$(SRCARCH)-os.a
 always-y			+= kernel.elf kernel.bin kernel.load
 diskimage-obj-y			+= kernel.bin
 
-ldflags-y 			+= -Wl,--entry=_start -Tsrc/kernel/$(linker-file)
+ldflags-y 			+= -Tsrc/kernel/$(linker-file)
 extra-y 			+= $(linker-file)
 
 # Set these flags for all subdirectories instead of just the current Makefile

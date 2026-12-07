@@ -40,14 +40,18 @@ ldflags-y 			+= -Wl,--build-id=none
 #ldflags-$(CONFIG_GC_SECTIONS)	+= -Wl,--gc-sections -Wl,--print-gc-sections
 
 # architecture options
-ccflags-$(CONFIG_MC68030)	+= -m68030 -msoft-float
 asflags-$(CONFIG_MC68030) 	+= -m68030
+ccflags-$(CONFIG_MC68030)	+= -m68030 -msoft-float
+ldflags-$(CONFIG_MC68030)	+= -m68030 -msoft-float
 
-ccflags-$(CONFIG_MC68010) 	+= -m68010
 asflags-$(CONFIG_MC68010) 	+= -m68010
+ccflags-$(CONFIG_MC68010) 	+= -m68010
+ldflags-$(CONFIG_MC68010) 	+= -m68010
 
 userprogs-ccflags-$(CONFIG_M68K)+= -mpcrel
+userprogs-ldflags-$(CONFIG_M68K)+= -mpcrel
 firmware-ccflags-$(CONFIG_M68K)	+= -mpcrel
+firmware-ldflags-$(CONFIG_M68K)	+= -mpcrel
 
 # TODO not sure if these should be kept or not.  align-int specifically will generate structs with padding
 #ccflags-y			+= -malign-int -mstrict-align

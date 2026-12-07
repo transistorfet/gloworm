@@ -104,10 +104,12 @@ $(libex-obj-y):
 
 # Build Rules for User Programs
 $(user-csingle): ccflags-y += $(userprogs-ccflags-y)
+$(user-csingle): ldflags-y += $(userprogs-ldflags-y)
 $(user-csingle): $(OUTPUT)$(dir)/%.elf: $(OUTPUT)$(dir)/%.o $(libex-obj-y)
 	$(cmd_ld_elf)
 
 $(user-cmulti): ccflags-y += $(userprogs-ccflags-y)
+$(user-cmulti): ldflags-y += $(userprogs-ldflags-y)
 $(user-cmulti): $(OUTPUT)$(dir)/%.elf: $(OUTPUT)$(dir)/%/built-in.o $(libex-obj-y)
 	$(cmd_ld_elf)
 
@@ -133,6 +135,7 @@ $(OUTPUT)%.send: $(OUTPUT)%.bin
 $(OUTPUT)%.bin: $(OUTPUT)%.elf
 	$(cmd_ld_bin)
 
+PRECIOUS += $(OUTPUT)%/$(notdir $(dir)).elf
 $(OUTPUT)%/$(notdir $(dir)).elf: $(OUTPUT)%/built-in.o
 	$(cmd_ld_elf)
 

@@ -38,7 +38,7 @@ commands-$(CONFIG_CMD_TESTS)	+= threadtest
 libex-y				+= src/libc/libc-$(SRCARCH)-os.a
 extra-y				+= $(foreach command,$(commands-y),$(command).c)
 
-userprogs-ccflags-y		+= -Ttext=0x0000
+userprogs-ldflags-y		+= -Ttext=0x0000
 CFLAGS				+= -Isrc/kernel/arch/$(SRCARCH)/include
 CFLAGS				+= -Isrc/libc/arch/$(SRCARCH)/include
 
